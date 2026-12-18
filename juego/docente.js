@@ -994,13 +994,29 @@
     const orden = [...temas].sort((a, b) => (a.unidad + a.titulo).localeCompare(b.unidad + b.titulo));
     const ests = [...lista].filter((e) => Object.keys((e.progreso || {}).stats || {}).length).sort((a, b) => a.nombre.localeCompare(b.nombre));
     const clase = (p) => (p === null ? 'c-nada' : p >= 70 ? 'c-alto' : p >= 40 ? 'c-medio' : 'c-bajo');
-    const celda = (s, nombre, t) => {
+    const celda = (s, nombre, t, indice) => {
       const p = s && s.i ? Math.round((s.a / s.i) * 100) : null;
-      return `<td class="c ${clase(p)}" title="${esc(nombre)} · ${esc(t.titulo)}: ${p === null ? 'sin respuestas' : `${p} % (${s.a} de ${s.i})`}">${p === null ? '·' : p}</td>`;
+      return `<td class="c ${clase(p)}" title="${esc(nombre)} · ${esc(t.titulo)}: ${p === null ? 'sin respuestas' : `${p} % (${s.a} de ${s.i})`}">${p===null?'·':indice==null?p:`<button type="button" style="color:inherit;background:transparent;border:0;min-height:36px;min-width:32px;cursor:pointer" data-ej="${indice}" data-tema="${esc(t.k)}" aria-label="${esc(nombre)} · ${esc(t.titulo)} · ${p} %">${p}</button>`}</td>`;
     };
     el.innerHTML = `<table><thead><tr><th class="nom"><span style="writing-mode:horizontal-tb;transform:none">Estudiante (${ests.length})</span></th>${orden.map((t) => `<th title="${esc(`${ZONAS[t.unidad] || ''} · ${t.titulo}`)}"><span>${esc(t.titulo)}</span></th>`).join('')}</tr></thead>
-      <tbody>${ests.map((e) => { const st = (e.progreso || {}).stats || {}; return `<tr><td class="nom"><button type="button" data-calor="${e.id}">${esc(e.nombre)}</button></td>${orden.map((t) => celda(st[t.k], e.nombre, t)).join('')}</tr>`; }).join('')}</tbody>
+      <tbody>${ests.map((e,indice) => { const st = (e.progreso || {}).stats || {}; return `<tr><td class="nom"><button type="button" data-calor="${e.id}">${esc(e.nombre)}</button></td>${orden.map((t) => celda(st[t.k], e.nombre, t, indice)).join('')}</tr>`; }).join('')}</tbody>
       <tfoot><tr><td class="nom" style="padding:5px 8px">Curso</td>${orden.map((t) => celda({ a: t.a, i: t.i }, c.nombre, t)).join('')}</tr></tfoot></table>`;
+    const proy = document.createElement('button');
+    proy.type='button'; proy.className='btn'; proy.textContent='Proyectar resumen sin nombres';
+    proy.onclick=()=>{
+      const visor=document.createElement('dialog');
+      visor.style.cssText='width:min(94vw,900px);max-height:90vh;color:#17332c;background:#f4fff9;border-radius:18px';
+      visor.innerHTML=`<form method="dialog"><button class="btn">Cerrar</button></form><h2>Práctica por tema</h2>${orden.map(t=>`<p>${esc(t.titulo)} · ${t.i?Math.round(100*t.a/t.i)+' % · '+Number(t.i)+' intentos':'Sin actividad'}</p>`).join('')}`;
+      document.body.append(visor);visor.onclose=()=>visor.remove();visor.showModal();
+    };
+    const nota=document.createElement('div');nota.setAttribute('role','status');
+    el.prepend(proy,nota);
+    el.querySelectorAll('[data-ej]').forEach(b=>b.onclick=()=>{
+      const k=b.dataset.tema, p=ests[+b.dataset.ej].progreso, t=orden.find(x=>x.k===k);
+      const err=p.errAlt?.[k]?.at(-1)||p.escritas?.[k]?.at(-1), s=p.stats[k];
+      nota.textContent=t.titulo+' · '+s.a+' de '+s.i+'. '+(err?'Error registrado · '+(err.e||'Respuesta escrita')+' → '+err.r+'. ':'Sin ejemplo guardado. ')+'Practiquen con otro ejercicio del mismo tema y comparen el resultado en la próxima sesión.';
+      el.scrollTop=0;
+    });
     el.querySelectorAll('[data-calor]').forEach((b) => b.addEventListener('click', () => detalle(b.dataset.calor)));
   }
 

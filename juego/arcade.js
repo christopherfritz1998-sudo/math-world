@@ -119,7 +119,87 @@
   // ===================================================================
   // Los juegos
   // ===================================================================
+
+  // Los atajos reutilizan el mismo cálculo de impacto que el puntero.
+  const mandos = {
+    ar_luciernagas:'1 a 9 para atrapar el insecto numerado. Estrella suma tres, cruz resta dos.',
+    ar_duende:'Elige el arbusto de izquierda a derecha con 1 a 5.',
+    ar_jeroglificos:'Repite la secuencia con 1 a 4.',
+    ar_duna:'Flechas para elegir casilla. Espacio para cavar. El número indica la distancia.',
+    ar_linterna:'Mueve la luz con las flechas. Espacio recoge el fósil iluminado.',
+    ar_diana:'Arriba y abajo eligen pista. Izquierda y derecha mueven la mira. Espacio dispara.',
+    ar_tormenta:'Espacio para saltar.', ar_vagoneta:'Flechas para cambiar de vía.',
+    ar_derrumbe:'Flechas para moverte.', ar_trineo_bajada:'Flechas para conducir.',
+    ar_pinguinos:'Flechas para deslizar. En práctica, Z deshace.',
+    ar_mascotas:'Pulsa Espacio o mantén para un ritmo constante.',
+    ar_trueno:'Pulsa el número iluminado, de 1 a 4.'
+  };
+  const ayudaTeclado=id=>mandos[id]||'Usa Espacio o toca el tablero.';
+  const decir = t=>{const el=$('ar-estado');if(el && el.textContent!==t)el.textContent=t;};
+  function pulsar(g,k) {
+    const {id,d,st}=g, n=Number(k)-1, aceptar=k===' '||k==='Enter';
+    const dx=Number(k==='ArrowRight')-Number(k==='ArrowLeft'),dy=Number(k==='ArrowDown')-Number(k==='ArrowUp');
+    if(g.fin || g.pausa) return;
+    if(id==='ar_duende') {if(n>=0&&n<st.n)d.toque(g,d.xDe(st,n),200);return;}
+    if(id==='ar_jeroglificos'){ if(n>=0&&n<4){const c=d.celda(n); d.toque(g,c.x,c.y);}return; }
+    if(id==='ar_duna'){
+      g.cx=Math.max(0,Math.min(7,g.cx+dx));g.cy=Math.max(0,Math.min(5,g.cy+dy));
+      if(aceptar)d.toque(g,60+g.cx*40,70+g.cy*40);
+      const c=st.cav.find(p=>p.x===g.cx&&p.y===g.cy);
+      decir('Fila '+(g.cy+1)+', columna '+(g.cx+1)+(c?' · Distancia '+c.d:''));
+      return;
+    }
+    if(id==='ar_luciernagas'){ const b=st.bichos.find(q=>q.numero===n+1); if(b)d.toque(g,b.x,b.y);return; }
+    if(id==='ar_diana'){
+      g.carril=Math.max(0,Math.min(2,g.carril+dy));
+      g.mira=Math.max(12,Math.min(388,g.mira+dx*18));
+      if(aceptar)d.toque(g,g.mira,80+60*g.carril);return;
+    }
+    if(id==='ar_linterna') {
+      g.ptr=null;
+      const f=st.fos.find(q=>!q.ok && dentro(q.x,q.y,st.lx,st.ly,d.radio(g)));
+      if(aceptar && f)d.toque(g,f.x,f.y); return;
+    }
+    if(id==='ar_pinguinos' && g.practica && k.toLowerCase()==='z' && !st.anim && st.hist?.length){st.p=st.hist.pop();st.mov--;return;}
+    if(d.tecla) d.tecla(g,k);
+    else if(aceptar && d.toque) d.toque(g,W/2,H/2);
+  }
+  function soporte(ctx,g) {
+    const {id,st}=g;
+    ctx.save();
+    ctx.lineWidth=3;ctx.strokeStyle='#183341';
+    if(id==='ar_duna'){
+      ctx.strokeRect(42+40*g.cx,52+40*g.cy,36,36);
+      texto(ctx,(g.cy+1)+' · '+(g.cx+1),25,24,12,'#281814');
+    }
+    if(id==='ar_diana'){
+      for(let i=0;i<3;i++)texto(ctx,(3-i)+' pt',30,80+i*60,13);
+      const x=g.mira,y=80+60*g.carril;
+      for(const c of ['#092428','#f9fbda']){
+        ctx.strokeStyle=c;ctx.beginPath();ctx.arc(x,y,13,0,Math.PI*2);
+        ctx.moveTo(x-20,y);ctx.lineTo(x+20,y);ctx.moveTo(x,y-20);ctx.lineTo(x,y+20);ctx.stroke();ctx.lineWidth=1;
+      }
+    }
+    if(id==='ar_linterna'){
+      ctx.strokeStyle='#ffe19e'; ctx.beginPath();ctx.arc(st.lx,st.ly,g.d.radio(g),0,7);ctx.stroke();
+      st.fos.forEach(f=>{if(!f.ok&&dentro(f.x,f.y,st.lx,st.ly,g.d.radio(g)))ctx.strokeRect(f.x-16,f.y-16,32,32);});
+    }
+    if(id==='ar_pinguinos' && g.practica && st.m && !st.anim){
+      for(const [a,b] of [[0,1],[0,-1],[1,0],[-1,0]]){
+        const p=g.d.deslizar(st.m,...st.p,a,b,g.d.COLS,g.d.FILAS);
+        const [x,y]=g.d.centro(p);if(p[0]!==st.p[0]||p[1]!==st.p[1])ctx.strokeRect(x-15,y-15,30,30);
+      }
+    }
+    if(g.pausa){caja(ctx,0,0,W,H,'#091930dc',0);texto(ctx,'En pausa',200,150,24);}
+    ctx.restore();
+  }
+  function personaje(ctx,g,x,y,tam) {
+    if (!g.avatar?.naturalWidth) return false;
+    ctx.drawImage(g.avatar,64*(1+Math.floor(g.t*9)%8),192,64,64,x-tam/2,y-tam/2,tam,tam);
+    return true;
+  }
   const DEF = {
+
     // ---------------- Bosque ----------------
     ar_luciernagas: { zona: 'u1', ico: '✨', nombre: 'Caza de luciérnagas', album: 'luciernagas', dura: 30,
       desc: 'Toca las luciérnagas antes de que se apaguen. Las doradas valen 3 puntos; las rojas te quitan 2.',
@@ -129,14 +209,14 @@
         if (st.spawn <= 0) {
           st.spawn = Math.max(0.28, 0.6 - G.t * 0.01);
           const tipo = rnd() < 0.12 ? 'd' : rnd() < 0.18 ? 'r' : 'n';
-          st.bichos.push({ x: R(30, W - 30), y: R(50, H - 30), vx: R(-40, 40), vy: R(-30, 30), vida: tipo === 'd' ? 1.6 : 2.6, tipo });
+          st.bichos.push({ numero:[1,2,3,4,5,6,7,8,9].find(n=>!st.bichos.some(b=>b.numero===n)), x: R(30, W - 30), y: R(50, H - 30), vx: R(-40, 40), vy: R(-30, 30), vida: tipo === 'd' ? 1.6 : 2.6, tipo });
         }
         st.bichos.forEach((b) => { b.x += b.vx * dt; b.y += b.vy * dt; b.vida -= dt; if (b.x < 20 || b.x > W - 20) b.vx *= -1; if (b.y < 40 || b.y > H - 20) b.vy *= -1; });
         st.bichos = st.bichos.filter((b) => b.vida > 0);
         if (G.t >= this.dura) G.fin = true;
       },
       toque(G, x, y) {
-        const b = G.st.bichos.find((q) => dentro(x, y, q.x, q.y, 22)); if (!b) return;
+        const b = G.st.bichos.slice().sort((a,b)=>Math.hypot(a.x-x,a.y-y)-Math.hypot(b.x-x,b.y-y)).find((q) => dentro(x, y, q.x, q.y, 22)); if (!b) return;
         b.vida = 0; G.st.bichos = G.st.bichos.filter((q) => q !== b);
         if (b.tipo === 'r') { G.puntos = Math.max(0, G.puntos - 2); J().sfx('error'); } else { G.puntos += b.tipo === 'd' ? 3 : 1; J().sfx('acierto'); }
       },
@@ -147,6 +227,8 @@
           const c = b.tipo === 'd' ? '#ffd700' : b.tipo === 'r' ? '#ff4b4b' : '#fff27a', a = Math.min(1, b.vida * 1.5);
           ctx.globalAlpha = a * 0.35; ctx.fillStyle = c; ctx.beginPath(); ctx.arc(b.x, b.y, b.tipo === 'd' ? 20 : 15, 0, 7); ctx.fill();
           ctx.globalAlpha = a; ctx.beginPath(); ctx.arc(b.x, b.y, b.tipo === 'd' ? 7 : 5, 0, 7); ctx.fill(); ctx.globalAlpha = 1;
+          for(const lado of [-1,1]) {ctx.fillStyle='#d8fafa99';ctx.beginPath();ctx.ellipse(b.x+lado*9,b.y-6,6,10,lado*.65,0,7);ctx.fill();}
+          texto(ctx,(b.tipo==='d'?'★ ':b.tipo==='r'?'✕ ':'')+b.numero,b.x,b.y+16,15,c);
         });
       } },
     ar_tala: { zona: 'u1', ico: '🪓', nombre: 'Tala a ritmo', vidas: 3,
@@ -159,6 +241,7 @@
       },
       toque(G) {
         const st = G.st, [a, b] = st.zona;
+        st.ultimo=st.pos;
         if (st.pos >= a && st.pos <= b) {
           const centro = Math.abs(st.pos - (a + b) / 2) < (b - a) * 0.18;
           st.combo += 1; G.puntos += centro ? 2 : 1; st.golpes += 1; st.flash = 0.25; J().sfx('golpe');
@@ -174,6 +257,8 @@
         caja(ctx, 182, 175, 40 * Math.min(1, caido) + 2, 10, '#3b2412', 3);
         emoji(ctx, '🪓', 150 + (st.flash ? 18 : 0), 190, 38);
         caja(ctx, 40, 252, 320, 22, '#2b2b2b', 11); caja(ctx, 40 + st.zona[0] * 320, 252, (st.zona[1] - st.zona[0]) * 320, 22, '#43c463', 11);
+        for(const pos of [...st.zona,(st.zona[0]+st.zona[1])/2])caja(ctx,40+320*pos,252,3,22,'#f6fee7',1);
+        if(st.ultimo!=null)texto(ctx,'▲',40+st.ultimo*320,287,12);
         caja(ctx, 40 + st.pos * 320 - 3, 246, 6, 34, '#ffd27a', 3);
         texto(ctx, `Hachazos ${st.golpes}/12`, 200, 238, 13);
       } },
@@ -213,6 +298,7 @@
           const ver = (st.fase === 'mostrar' || st.fase === 'resultado') && i === st.duende;
           if (ver) emoji(ctx, '🧝', x, y - 34, 34);
           emoji(ctx, '🌳', x, y, 58);
+          if(st.fase==='elegir'||st.fase==='resultado') texto(ctx,String(slot+1),x,247,19);
         });
         texto(ctx, st.fase === 'mostrar' ? '¡Mira dónde se esconde!' : st.fase === 'mezclar' ? 'Síguelo con la vista…' : st.fase === 'elegir' ? '¿Dónde está el duende?' : st.res ? '¡Lo encontraste!' : 'Estaba en el otro arbusto', 200, 70, 18);
         texto(ctx, `Ronda ${st.ronda + 1}`, 200, 100, 13, '#ffd27a');
@@ -238,11 +324,16 @@
       toque(G) { this.saltar(G); }, tecla(G, k) { if (k === ' ' || k === 'ArrowUp' || k === 'w') this.saltar(G); },
       dibujar(ctx, G) {
         const st = G.st; fondo(ctx, '#ffd59a', '#e2a55c');
+        for(let z=1;z<=2;z++)for(let i=0;i<5;i++){
+          ctx.fillStyle=z===1?'#e6ad69':'#e19848';ctx.beginPath();
+          ctx.ellipse(i*150-(st.dist*z*.12)%150,252,110,100-z*23,.1,0,7);ctx.fill();
+        }
+        st.obs.forEach(o=>caja(ctx,o.x-15,247,30,5,'#73382766',3));
         ctx.fillStyle = '#c98b45'; ctx.fillRect(0, 252, W, 48);
         for (let i = 0; i < 6; i++) emoji(ctx, '🏜️', ((i * 90 - st.dist * 0.2) % 540 + 540) % 540 - 40, 200, 30);
         ctx.globalAlpha = 0.85; emoji(ctx, '🌪️', 16 + Math.sin(G.t * 5) * 4, 200, 70); ctx.globalAlpha = 1;
         st.obs.forEach((o) => emoji(ctx, o.e, o.x, 236, 30)); st.mon.forEach((m) => emoji(ctx, '🪙', m.x, m.y, 20));
-        emoji(ctx, '🏃', 80, 228 + st.y, 32);
+        if(!personaje(ctx,G,80,223+st.y,52)) emoji(ctx, '🏃', 80, 228 + st.y, 32);
       } },
     ar_jeroglificos: { zona: 'u2', ico: '📜', nombre: 'Memoria de jeroglíficos', album: 'amuletos',
       desc: 'La esfinge ilumina los símbolos en un orden. Repítelo tocándolos igual. Cada ronda la secuencia crece.',
@@ -262,13 +353,14 @@
         const st = G.st; if (st.fase !== 'jugar') return;
         const k = [0, 1, 2, 3].find((i) => { const c = this.celda(i); return Math.abs(x - c.x) < 80 && Math.abs(y - c.y) < 52; }); if (k === undefined) return;
         st.luz = k; st.t = 0.18;
-        if (k !== st.sec[st.ent]) { J().sfx('error'); G.fin = true; return; }
+        if (k !== st.sec[st.ent]) { J().sfx('error'); G.resumen='Diferencia en el paso '+(st.ent+1)+'. Secuencia correcta · '+st.sec.map(x=>x+1).join(' → '); G.fin = true; return; }
         st.ent += 1; J().sfx('acierto');
         if (st.ent >= st.sec.length) { G.puntos = st.sec.length; st.fase = 'bien'; st.t = 0.7; }
       },
       dibujar(ctx, G) {
         const st = G.st; fondo(ctx, '#3b2a14', '#6b4a22');
         [0, 1, 2, 3].forEach((i) => { const c = this.celda(i), on = st.luz === i; caja(ctx, c.x - 78, c.y - 50, 156, 100, on ? '#ffd27a' : '#8a6a3a', 14); emoji(ctx, this.SIM[i], c.x, c.y, on ? 50 : 40); });
+        this.SIM.forEach((_,i)=>{const c=this.celda(i);texto(ctx,i+1,c.x-54,c.y-30,17); if(st.luz===i){ctx.strokeStyle='#fff5cd';ctx.lineWidth=4;ctx.strokeRect(c.x-72,c.y-44,144,88);}});
         texto(ctx, st.fase === 'mostrar' ? 'Observa…' : st.fase === 'jugar' ? `Tu turno: ${st.ent} de ${st.sec.length}` : '¡Bien!', 200, 26, 16);
       } },
     ar_duna: { zona: 'u2', ico: '🏝️', nombre: 'Tesoro en la duna',
@@ -291,6 +383,7 @@
           const c = st.cav.find((q) => q.x === gx && q.y === gy);
           caja(ctx, 42 + gx * 40, 52 + gy * 40, 36, 36, c ? col(c.d) : '#e9c27a', 8);
           if (c) emoji(ctx, c.d === 0 ? '💰' : ico(c.d), 60 + gx * 40, 70 + gy * 40, 20);
+          if(c && c.d)texto(ctx,c.d,70+gx*40,80+gy*40,14);
         }
         if (st.fase === 'perdido') emoji(ctx, '💰', 60 + st.cx * 40, 70 + st.cy * 40, 22);
         texto(ctx, `Paladas: ${'⛏️'.repeat(st.pal)} · Cofres: ${st.cofres}`, 200, 26, 14);
@@ -321,6 +414,8 @@
       dibujar(ctx, G) {
         const st = G.st; fondo(ctx, '#2a2420', '#14100d');
         [0, 1, 2].forEach((r) => { const x = this.xR(r); ctx.fillStyle = '#6b5a4a'; ctx.fillRect(x - 22, 0, 4, H); ctx.fillRect(x + 18, 0, 4, H); for (let y = (st.dist % 30) - 30; y < H; y += 30) ctx.fillRect(x - 26, y, 52, 5); });
+        caja(ctx,this.xR(st.riel)-19,0,38,H,'#6fe8ff29',0);
+        for(const o of st.obs)if(o.y>0 && o.y<180)texto(ctx,o.e==='💎'?'◇':'!',this.xR(o.r),200,21,o.e==='💎'?'#88f4fc':'#ff955e');
         st.obs.forEach((o) => emoji(ctx, o.e, this.xR(o.r), o.y, 30));
         if (!vagon(ctx, this.xR(st.riel), 240, 54)) emoji(ctx, '⛏️', this.xR(st.riel), 240, 40);
       } },
@@ -340,7 +435,7 @@
       radio(G) { return Math.max(34, 70 - G.t * 0.8); },
       toque(G, x, y) {
         const st = G.st, r = this.radio(G);
-        const f = st.fos.find((q) => !q.ok && dentro(x, y, q.x, q.y, 24) && dentro(q.x, q.y, st.lx, st.ly, r + 6)); if (!f) return;
+        const f = st.fos.find((q) => !q.ok && dentro(x, y, q.x, q.y, 30) && dentro(q.x, q.y, st.lx, st.ly, r + 6)); if (!f) return;
         f.ok = true; st.halla += 1; G.puntos += 2; J().sfx('acierto');
         if (st.halla >= st.fos.length) { G.puntos += Math.max(0, Math.floor((this.dura - G.t) / 3)); G.fin = true; }
       },
@@ -373,8 +468,10 @@
       dibujar(ctx, G) {
         const st = G.st; fondo(ctx, '#4a3b2c', '#2a2017');
         ctx.fillStyle = '#20180f'; ctx.fillRect(0, 270, W, 30);
+        st.caen.forEach(c=>{const ancho=Math.max(3,18*c.y/260);caja(ctx,c.x-ancho,268,2*ancho,6,c.gema?'#70d7ff':'#090507',3);});
+        if(st.inv)caja(ctx,st.x-21,232,42,39,'#79fbff80',16);
         st.caen.forEach((c) => emoji(ctx, c.gema ? '💎' : '🪨', c.x, c.y, c.gema ? 22 : 28));
-        if (!st.inv || Math.floor(st.inv * 10) % 2) emoji(ctx, '👷', st.x, 252, 34);
+        emoji(ctx, '👷', st.x, 252, 34);
       } },
 
     // ---------------- Glaciar ----------------
@@ -397,8 +494,13 @@
       },
       dibujar(ctx, G) {
         const st = G.st; fondo(ctx, '#f4fbff', '#d7ecf7');
+        for(const dir of [-1,1]){
+          caja(ctx,st.x+dir*7,0,3,80,'#7a9cb1',0);
+          caja(ctx,dir===-1?0:392,0,8,H,'#194764',0);
+        }
+        if(st.inv)caja(ctx,st.x-18,64,36,34,'#7297d6',10);
         st.cosas.forEach((c) => emoji(ctx, c.e, c.x, c.y, c.copo ? 20 : 30));
-        if (!st.inv || Math.floor(st.inv * 10) % 2) emoji(ctx, '🛷', st.x, 80, 34);
+        emoji(ctx, '🛷', st.x, 80, 34);
       } },
     ar_pesca_hielo: { zona: 'u4', ico: '🎣', nombre: 'Pesca en el hielo', album: 'peces_hielo', dura: 45,
       desc: 'Por debajo del hielo nadan peces. Toca (o espacio) para bajar el anzuelo: atrapa el primero que toque. Los más profundos son más raros… y más rápidos.',
@@ -425,6 +527,8 @@
       toque(G) { if (!G.st.baja) G.st.baja = 1; }, tecla(G, k) { if (k === ' ' || k === 'ArrowDown') this.toque(G); },
       dibujar(ctx, G) {
         const st = G.st; fondo(ctx, '#bfe3f5', '#0e3a5c');
+        for(let i=0;i<4;i++)caja(ctx,0,78+i*56,W,28,'#10375125',0);
+        texto(ctx,st.anz?'En el agua':'Lanzar',68,28,13);
         ctx.fillStyle = '#eef8ff'; ctx.fillRect(0, 50, 180, 26); ctx.fillRect(220, 50, 180, 26);
         emoji(ctx, '🧍', 170, 32, 30);
         ctx.strokeStyle = '#ddd'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(200, 40); ctx.lineTo(200, 80 + st.anz); ctx.stroke();
@@ -449,13 +553,14 @@
             if (x === g[0] && y === g[1]) { min = d; break; }
             for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const n = this.deslizar(m, x, y, dx, dy, C, F), k = n.join(','); if (!vistos.has(k)) { vistos.set(k, d + 1); cola.push(n); } }
           }
-          if (min >= 3 + Math.min(2, G.st.nivel) && min <= 7) { Object.assign(G.st, { m, p: s, g, min, mov: 0, anim: null }); return; }
+          if (min >= 3 + Math.min(2, G.st.nivel) && min <= 7) { Object.assign(G.st, { m, p: s, g, min, hist:[], mov: 0, anim: null }); return; }
         }
         G.fin = true;
       },
       mover(G, dx, dy) {
         const st = G.st; if (st.anim || G.fin) return;
         const d = this.deslizar(st.m, st.p[0], st.p[1], dx, dy, this.COLS, this.FILAS); if (d[0] === st.p[0] && d[1] === st.p[1]) return;
+        if(G.practica)st.hist.push(st.p.slice());
         st.mov += 1; st.anim = { de: st.p.slice(), a: d, t: 0 }; J().sfx('clic');
       },
       paso(G, dt) {
@@ -473,7 +578,7 @@
       suelta(G, x, y) {
         const i = G.st.ini; if (!i) return; G.st.ini = null; let dx = x - i[0], dy = y - i[1];
         if (Math.hypot(dx, dy) < 18) { const c = this.centro(G.st.p); dx = x - c[0]; dy = y - c[1]; }
-        if (Math.abs(dx) > Math.abs(dy)) this.mover(G, Math.sign(dx), 0); else this.mover(G, 0, Math.sign(dy));
+        if (!dx && !dy) return; if (Math.abs(dx) > Math.abs(dy)) this.mover(G, Math.sign(dx), 0); else this.mover(G, 0, Math.sign(dy));
       },
       centro(p) { return [40 + p[0] * 40 + 20, 60 + p[1] * 44 + 22]; },
       dibujar(ctx, G) {
@@ -500,7 +605,7 @@
       },
       toque(G, x, y) {
         const st = G.st; if (st.flechas <= 0) return; st.flechas -= 1;
-        const d = st.dianas.find((q) => dentro(x, y, q.x, q.y, 20));
+        const d = st.dianas.find((q) => !q.ok && dentro(x, y, q.x, q.y, 20));
         if (d) { d.ok = true; const centro = dentro(x, y, d.x, d.y, 7); G.puntos += d.val + (centro ? 2 : 0); st.impactos.push({ x, y, t: 0.6, txt: `+${d.val + (centro ? 2 : 0)}` }); J().sfx('golpe'); } else { st.impactos.push({ x, y, t: 0.4, txt: '·' }); J().sfx('clic'); }
       },
       dibujar(ctx, G) {
@@ -521,6 +626,7 @@
         const st = G.st;
         if (st.fase === 'cuenta') { st.t -= dt; if (st.t <= 0) { st.fase = 'corre'; st.t0 = G.t; } return; }
         if (st.fase === 'fin') { st.t -= dt; if (st.t <= 0) G.fin = true; return; }
+        if ((G.keys[' '] || (G.ptr && !G.ptr.raton)) && G.t-(st.ritmo||0)>.18){st.toques.push(G.t);st.ritmo=G.t;}
         const ahora = G.t; st.toques = st.toques.filter((t) => ahora - t < 1);
         st.yo.v = 22 + Math.min(10, st.toques.length) * 9;
         st.rivales.forEach((r) => { r.v = r.base + Math.sin(ahora * 2 + r.base) * 12; });
@@ -544,11 +650,12 @@
           ctx.fillStyle = '#7a4f26'; ctx.fillRect(0, y - 22, W, 3); ctx.fillRect(0, y + 19, W, 3);
           ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.beginPath(); ctx.ellipse(c.x, y + 15, 17, 5, 0, 0, 7); ctx.fill();
           ctx.fillStyle = COL[i]; ctx.strokeStyle = '#1d2b25'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(c.x, y - 2, 18, 0, 7); ctx.fill(); ctx.stroke();
-          emoji(ctx, c.e, c.x, y - 1, 26);
-          if (i === 0) texto(ctx, 'TÚ', c.x, y - 28, 11, '#ffd27a');
+          if (i===0 && G.pet?.naturalWidth)ctx.drawImage(G.pet,Math.floor(G.t*5)%2*32,G.fila*32,32,32,c.x-16,y-17,32,32);
+          else emoji(ctx,c.e,c.x,y-1,26);
+          if (i === 0) texto(ctx, G.prestada?'PRÉSTAMO':'TÚ', c.x, y - 28, 11, '#ffd27a');
         });
         for (let y = 48; y < 290; y += 16) { ctx.fillStyle = '#fff'; ctx.fillRect(362, y, 6, 8); ctx.fillStyle = '#1d2b25'; ctx.fillRect(362, y + 8, 6, 8); }
-        texto(ctx, st.fase === 'cuenta' ? `${Math.ceil(st.t)}…` : st.fase === 'fin' ? `¡Llegaste ${['', '1.°', '2.°', '3.°', '4.°'][st.lugar]}!` : '¡Toca rápido para animar!', 200, 24, 16);
+        texto(ctx, st.fase === 'cuenta' ? `${Math.ceil(st.t)}…` : st.fase === 'fin' ? `¡Llegaste ${['', '1.°', '2.°', '3.°', '4.°'][st.lugar]}!` : 'Ritmo · '+st.toques.length+' / s', 200, 24, 16);
       } },
 
     // ---------------- Altar ----------------
@@ -570,8 +677,10 @@
       },
       tecla(G, k) { const i = ['1', '2', '3', '4'].indexOf(k); if (i >= 0) this.toque(G, this.px(i)); },
       dibujar(ctx, G) {
-        const st = G.st; fondo(ctx, st.flash ? '#5a5a8a' : '#1c1838', '#3a2f55');
+        const st = G.st; fondo(ctx, st.flash && !document.body.classList.contains('sin-sacudidas') ? '#5a5a8a' : '#1c1838', '#3a2f55');
         [0, 1, 2, 3].forEach((i) => { const x = this.px(i), on = st.luz === i; caja(ctx, x - 26, 120, 52, 150, on ? '#ffe66b' : '#6b6488', 8); if (on) emoji(ctx, '⚡', x, 90, 44); texto(ctx, String(i + 1), x, 250, 14, on ? '#1c1838' : '#fff'); });
+        ['◆','●','▲','■'].forEach((s,i)=>texto(ctx,s,this.px(i),238,20));
+        if(st.luz>=0)caja(ctx,40,35,320*Math.min(1,st.t/st.ventana),6,'#ffdf87',3);
       } },
   };
   Object.values(DEF).forEach((d) => { if (!d.dura && !d.vidas && !d.huerto) d.vidas = 1; });
@@ -606,10 +715,11 @@
     J().ui.abrir(`<div class="modal-cab"><div><span class="etq">Minijuego · ${esc(J().nombreZona(d.zona))}</span><h2 id="modal-titulo">${d.ico} ${esc(d.nombre)}</h2></div><button type="button" class="btn" id="ar-no">Cerrar</button></div>
       <div class="ar-portada"><div class="ar-portada-ico" aria-hidden="true">${d.ico}</div><p class="enunciado">${esc(d.desc)}</p>
         <ul class="mjx-fichas"><li><b>🏆 ${r}</b> tu récord</li>${fichasLi()}${d.dura ? `<li><b>⏱️ ${d.dura} s</b></li>` : ''}${d.vidas > 1 ? `<li><b>${'❤️'.repeat(d.vidas)}</b></li>` : ''}${d.album ? `<li><b>📖 ${albumTengo(d.album)}/${ALBUMES[d.album].items.length}</b> álbum</li>` : ''}</ul>
-        <p class="nota">${textoPremio(veces)}${d.album ? ' Al jugar puedes ganar objetos para tu álbum.' : ''}</p>${fichasNota()}</div>
+        <p class="nota">${textoPremio(veces)}${d.album ? ' Al jugar puedes ganar objetos para tu álbum.' : ''}</p>${fichasNota()}<p class="nota">${ayudaTeclado(id)}</p><button type="button" class="btn" id="ar-practica">Ensayar · sin ficha ni premios</button></div>
       <div class="acciones">${d.album ? `<button type="button" class="btn sec" id="ar-album">📖 Ver álbum</button>` : '<span></span>'}<div>${puedeCompetir(d) ? '<button type="button" class="btn sec" id="ar-comp">🏁 Competir con compañeros</button> ' : ''}<button type="button" class="btn pri" id="ar-si" data-foco>▶ ¡Jugar!</button></div></div>`, 'ar-modal');
     $('ar-no').addEventListener('click', () => J().ui.cerrar());
     $('ar-si').addEventListener('click', () => empezar(id));
+    $('ar-practica').onclick=()=>empezar(id,null,true);
     const cp = $('ar-comp'); if (cp) cp.addEventListener('click', () => abrirComp(id));
     const al = $('ar-album'); if (al) al.addEventListener('click', () => abrirAlbum(d.album, id));
   }
@@ -631,31 +741,44 @@
     ajustar();
   }
 
-  function empezar(id, semillaComp) {
+  function empezar(id, semillaComp, practica=false) {
     const d = DEF[id];
-    if (J().gastarFicha && !J().gastarFicha()) { J().toast(`🎟️ Necesitas una ficha para jugar: responde bien ${J().ACIERTOS_FICHA} preguntas para ganar una.`, 'alerta'); return; }
+    if (!practica && J().gastarFicha && !J().gastarFicha()) { J().toast(`🎟️ Necesitas una ficha para jugar: responde bien ${J().ACIERTOS_FICHA} preguntas para ganar una.`, 'alerta'); return; }
     parar();
     rnd = semillaComp ? semilla(semillaComp) : Math.random;
-    G = { id, d, t: 0, puntos: 0, vidas: d.vidas || 1, fin: false, keys: {}, ptr: null, t0: Date.now(), st: {}, comp: Boolean(semillaComp), envio: 0 };
+    G = { id, d, practica, cx:0, cy:0, mira:200, carril:1, t: 0, puntos: 0, vidas: d.vidas || 1, fin: false, keys: {}, ptr: null, t0: Date.now(), st: {}, comp: Boolean(semillaComp), envio: 0 };
+    if(id==='ar_tormenta'){G.avatar=new Image(); G.avatar.src='assets/pj/'+J().S().pj+'_nada.png';}
+    if(id==='ar_mascotas'){G.pet=new Image(); G.pet.src='assets/mascotas.png'; G.fila=window.FILAS_MASCOTAS.indexOf(J().S().mascota); G.prestada=G.fila<0;if(G.prestada)G.fila=4;}
     J().ui.abrir(`<div class="modal-cab ar-cab"><div><span class="etq">${esc(J().nombreZona(d.zona))}${G.comp ? ' · 🏁 Competencia' : ''}</span><h2 id="modal-titulo">${d.ico} ${esc(d.nombre)}</h2></div>
         <div class="ar-hud"><span id="ar-pts">0</span><span id="ar-vid"></span></div><button type="button" class="btn" id="ar-salir">Salir</button></div>
       ${G.comp ? '<div class="ar-rivales" id="ar-riv" aria-live="off"></div>' : ''}
-      <div class="ar-lienzo"><canvas id="ar-cv" width="${W * 2}" height="${H * 2}" tabindex="0" aria-label="${esc(d.nombre)}"></canvas></div>
+      <div class="ar-lienzo"><canvas id="ar-cv" width="${W * 2}" height="${H * 2}" tabindex="0" aria-describedby="ar-instruccion" aria-label="${esc(d.nombre)}"></canvas></div>
+      <div class="ar-controles">
+        ${practica?'<button type="button" class="btn" id="ar-pausa">Pausa</button><span>Práctica · ×0,6</span>':''}
+        ${id==='ar_linterna'?'<button class="btn" id="ar-tomar">Recoger</button>':''}
+        ${practica && id==='ar_pinguinos'?'<button class="btn" id="ar-undo">Deshacer</button>':''}
+        <span id="ar-estado" role="status"></span>
+      </div>
+      <div class="ar-teclas" id="ar-instruccion">${ayudaTeclado(id)}</div>
       <p class="nota ar-ayuda">${esc(d.desc)}</p>`, 'ar-modal ar-juego', () => { parar(); salirComp(); });
     $('ar-salir').addEventListener('click', () => { parar(); J().ui.cerrar(); });
     const cv = $('ar-cv'), ctx = cv.getContext('2d');
     encajarLienzo(cv);
+    if(practica)$('ar-pausa').onclick=e=>{if(!G)return;G.pausa=!G.pausa;e.target.textContent=G.pausa?'Reanudar':'Pausa';G.keys={};G.ptr=null;cv.focus();};
+    if($('ar-tomar'))$('ar-tomar').onclick=()=>{if(G)pulsar(G,' ');cv.focus();};
+    if($('ar-undo'))$('ar-undo').onclick=()=>{if(G)pulsar(G,'z');cv.focus();};
+    cv.onblur=()=>{if(G)G.keys={};};
     const coord = (e) => { const r = cv.getBoundingClientRect(); return [((e.clientX - r.left) * W) / r.width, ((e.clientY - r.top) * H) / r.height]; };
-    cv.addEventListener('pointerdown', (e) => { if (!G || G.fin) return; e.preventDefault(); try { cv.setPointerCapture(e.pointerId); } catch (er) { /* */ } const [x, y] = coord(e); G.ptr = { x, y }; if (d.toque) d.toque(G, x, y); });
+    cv.addEventListener('pointerdown', (e) => { if (!G || G.fin || G.pausa) return; e.preventDefault();cv.focus({preventScroll:true}); try { cv.setPointerCapture(e.pointerId); } catch (er) { /* */ } const [x, y] = coord(e); G.ptr = { x, y }; if (d.toque) d.toque(G, x, y); });
     cv.addEventListener('pointermove', (e) => { if (!G) return; const [x, y] = coord(e); if (G.ptr || e.pointerType === 'mouse') G.ptr = { x, y, raton: e.pointerType === 'mouse' && !G.ptr }; });
-    const soltar = (e) => { if (!G) return; const [x, y] = coord(e); if (d.suelta) d.suelta(G, x, y); G.ptr = null; };
+    const soltar = (e) => { if (!G) return; const [x, y] = coord(e); if (!G.pausa && d.suelta) d.suelta(G, x, y); G.ptr = null; };
     cv.addEventListener('pointerup', soltar); cv.addEventListener('pointercancel', () => { if (G) G.ptr = null; });
     cv.addEventListener('pointerleave', (e) => { if (G && e.pointerType === 'mouse') G.ptr = null; });
     G.kd = (e) => {
-      if (!G || !$('ar-cv')) return; const k = e.key;
+      if (!G || G.pausa || e.target!==cv) return; const k = e.key;
       if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', ' '].includes(k)) e.preventDefault();
       if (e.repeat) return;
-      G.keys[k] = true; if (d.tecla && !G.fin) d.tecla(G, k); else if ((k === ' ' || k === 'Enter') && d.toque && !d.tecla && !G.fin && !['ar_luciernagas', 'ar_duende', 'ar_duna', 'ar_jeroglificos', 'ar_diana', 'ar_linterna'].includes(id)) d.toque(G, W / 2, H / 2);
+      G.keys[k]=true; pulsar(G,k);
     };
     G.ku = (e) => { if (G) G.keys[e.key] = false; };
     document.addEventListener('keydown', G.kd, true); document.addEventListener('keyup', G.ku, true);
@@ -665,14 +788,15 @@
     const ciclo = (ahora) => {
       if (!G || !cv.isConnected) return parar();
       const dt = Math.min(0.05, (ahora - antes) / 1000); antes = ahora;
-      if (!G.fin) { G.t += dt; d.paso(G, dt); }
+      if (!G.fin && !G.pausa) { const paso=dt*(practica?.6:1); G.t += paso; d.paso(G, paso); }
       const k = cv.width / W; ctx.setTransform(k, 0, 0, k, 0, 0);
       ctx.clearRect(0, 0, W, H); d.dibujar(ctx, G);
+      soporte(ctx,G);
       const p = $('ar-pts'), v = $('ar-vid');
       if (p) p.textContent = `⭐ ${G.puntos}`; if (v) v.textContent = d.vidas > 1 ? corazones(G.vidas, d.vidas) : d.dura ? `⏱️ ${Math.max(0, Math.ceil(d.dura - G.t))}` : '';
       // en competencia se envían los puntos cada medio segundo y se actualiza el marcador
       if (G.comp && (G.t - G.envio >= 0.5 || G.fin)) { G.envio = G.t; compPuntos(G.puntos, false); pintarRivales(); }
-      if (G.fin) { const g = G; parar(); setTimeout(() => terminar(g), 450); return; }
+      if (G.fin) { const g = G; parar(); setTimeout(() => {if(cv.isConnected) terminar(g);}, 450); return; }
       raf = requestAnimationFrame(ciclo);
     };
     raf = requestAnimationFrame(ciclo);
@@ -684,6 +808,10 @@
   }
 
   function terminar(g) {
+    if(g.practica){
+      J().ui.abrir(`<h2 id="modal-titulo">Ensayo · ${esc(g.d.nombre)}</h2><p>${g.puntos} puntos de práctica. Conservas tus fichas y tu récord.</p><p>${esc(g.resumen||'')}</p><div class="acciones"><button class="btn" id="pr-fin">Salir</button><button class="btn pri" id="pr-otra">Repetir</button></div>`);
+      $('pr-fin').onclick=()=>J().ui.cerrar();$('pr-otra').onclick=()=>empezar(g.id,null,true);return;
+    }
     const M = J(), S = M.S(), d = g.d, id = g.id, D = dia(), veces = D.n[id] || 0, comp = Boolean(g.comp && C);
     D.n[id] = veces + 1;
     const dur = Date.now() - g.t0, valido = dur >= MIN_MS && g.puntos > 0;
@@ -710,6 +838,7 @@
     M.ui.abrir(`<div class="modal-cab"><div><span class="etq">${esc(d.nombre)}</span><h2 id="modal-titulo">${nuevoRec ? '🏆 ¡Nuevo récord!' : g.puntos ? '¡Bien jugado!' : '¡A la próxima!'}</h2></div></div>
       <div class="mjx-final ar-final">
         <p class="enunciado">Puntos: <b>${g.puntos}</b> · Récord: <b>${Math.max(rec0, g.puntos)}</b></p>
+        ${g.resumen ? "<p>"+esc(g.resumen)+"</p>" : ""}
         <ul class="mjx-fichas premio">${txt ? `<li><b>🎁</b> ${esc(txt)}</li>` : ''}${xp ? `<li><b>⭐ ${xp}</b> de experiencia</li>` : ''}</ul>
         ${mejor ? `<div class="ar-hallazgo"><span class="ar-ico" style="${mejor.item.color ? `--c:${mejor.item.color}` : ''}">${mejor.item.e}</span><div><b>${mejor.nuevo ? '¡Nuevo en tu álbum!' : 'Encontraste'}</b> ${esc(mejor.item.nombre)} <small class="rareza ${CLASE[mejor.item.rareza]}">${esc(mejor.item.rareza)}</small>${hallazgos.length > 1 ? `<br><small>y ${hallazgos.length - 1} más (${nuevos.length} nuevos)</small>` : ''}</div></div>` : ''}
         ${motivo ? `<p class="nota">${motivo}</p>` : ''}
@@ -864,7 +993,7 @@
       const falta = listaEn(p) - ahora;
       if (falta <= 0) return `<div class="ar-parcela lista"><span class="ar-planta">🧺</span><small>¡Lista para cosechar!</small><button type="button" class="btn mini pri" data-hu="cosechar" data-i="${i}">Cosechar</button></div>`;
       const avance = 1 - falta / (listaEn(p) - p.t);
-      return `<div class="ar-parcela"><span class="ar-planta">${avance > 0.5 ? '🌿' : '🌱'}</span><small>Lista en ${fmt(falta)}</small>${p.regada ? '<small>💧 Regada</small>' : `<button type="button" class="btn mini" data-hu="regar" data-i="${i}">💧 Regar (−30 min)</button>`}</div>`;
+      return `<div class="ar-parcela"><span class="ar-planta">${avance>.75?'🌻':avance>.4?'🌿':avance>.12?'🌱':'🫘'}</span><small>Lista en ${fmt(falta)}</small>${p.regada ? '<small>💧 Regada</small>' : `<button type="button" class="btn mini" data-hu="regar" data-i="${i}">💧 Regar (−30 min)</button>`}</div>`;
     };
     J().ui.abrir(`<div class="modal-cab"><div><span class="etq">Tu base · ${albumTengo('cosechas')} de ${ALBUMES.cosechas.items.length} cosechas en el álbum</span><h2 id="modal-titulo">🌱 Huerto</h2></div><button type="button" class="btn" id="hu-cerrar">Cerrar</button></div>
       <p class="nota">Las semillas tardan 2 horas en crecer (30 minutos menos si las riegas). Al cosechar descubres qué creció: ¡algunas son muy raras! Cada cosecha da recursos y experiencia.</p>

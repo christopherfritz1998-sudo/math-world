@@ -1,0 +1,36 @@
+// Insignias originales de 9 × 9. Se dibujan en los retratos y sobre la capa en el mapa.
+window.Insignias = (() => {
+  const formas = {
+    zorro: ['ff904d','Pañuelo de zorro','100000001/110000011/121000121/111111111/011111110/022111220/002212200/000222000/000010000'],
+    luna: ['aaabff','Media luna','000111100/001120000/011200000/112000001/112000111/111221110/011111100/001110000'],
+    puma: ['ffd572','Garras de puma','001001001/001001001/021021021/010010010/110110110/100100100/100100100/000100000'],
+    copihue: ['ff5874','Flor de copihue','000022220/022220022/000211000/001111100/011121110/011121110/111121111/010101010/000020000'],
+    condor: ['77d7fc','Plumas del cóndor','100000001/210000012/111000111/211101112/011222110/002111200/000212000/000010000'],
+    huemul: ['edaa59','Cornamenta','100000001/101000101/101000101/011000110/001202100/001111100/000121000/000010000'],
+    pudu: ['ffa892','Orejas de pudú','011000110/121101121/111111111/011121110/011111110/002212200/000111000'],
+    lobo: ['a7d3ec','Huella de lobo','000101000/010202010/020000020/000111000/001121100/011222110/011111110/001000100'],
+    fenix: ['ff7447','Pluma de fuego','000001000/000011000/010111010/011121011/111121110/011222100/011222110/001121100/000111000'],
+    trueno: ['ffcf45','Relámpago','000011110/000111100/001121000/011211110/011111100/000111000/001110000/001100000/001000000'],
+    sombra: ['cd9bff','Yelmo de sombra','100111001/111121111/011121110/001111100/011010110/011111110/001010100/000101000'],
+    bosque: ['84eb8e','Brote del bosque','000000011/000001121/110011211/121011110/112122100/011120000/000020000/000020000'],
+    cazadora: ['81f5b0','Arco de caza','110000000/101100000/100010100/100001010/222222222/100001010/100010100/101100000/110000000'],
+    ninja: ['ff6773','Katanas gemelas','200000002/020000020/002000200/000212000/010111010/001010100/011101110/100000001'],
+    archimago: ['b99dff','Estrella polar','000020000/000121000/010121010/001222100/222222222/001222100/010121010/000121000/000020000'],
+    emperador: ['ffd565','Balanza imperial','000020000/011121110/010020010/101020101/111020111/000020000/000020000/001111100'],
+    esqueleto: ['f4e3bf','Corona de hueso','100020001/110121011/111111111/022222220/021121120/021121120/002222200/002020200'],
+    minotauro: ['ffb365','Escudo del titán','100000001/100111001/111121111/011222110/011121110/011121110/001121100/000111000/000010000']
+  };
+  const marcas={};
+  for (const [id,[tono,nombre,plano]] of Object.entries(formas)){
+    const cv=document.createElement('canvas');cv.width=cv.height=11;
+    const ctx=cv.getContext('2d'), filas=plano.split('/');
+    for(const borde of [true,false])filas.forEach((fila,y)=>[...fila].forEach((c,x)=>{
+      if(c==='0')return;
+      ctx.fillStyle=borde?'#122230':c==='1'?'#'+tono:'#fff3da';
+      ctx.fillRect(x+Number(!borde),y+Number(!borde),borde?3:1,borde?3:1);
+    }));
+    marcas[id]={cv, nombre, color:parseInt(tono,16), imagen:cv.toDataURL()};
+  }
+  const html = id => marcas[id]?`<img class="insignia-pj" width="24" height="24" src="${marcas[id].imagen}" title="${marcas[id].nombre}" alt="">`:'';
+  return {marcas,html};
+})();

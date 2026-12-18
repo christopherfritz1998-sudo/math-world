@@ -48,6 +48,9 @@
     return `<h1>${esc(o.nombre)}</h1><div class="muted">${esc(o.cursoNombre || '')} · Math World · ${hoy.toLocaleDateString('es-CL', { day: '2-digit', month: 'long', year: 'numeric' })}</div>
       <h2>Resumen</h2><div class="cifras"><div><span>Nivel en el juego</span><b>${p.nivel || '–'}</b></div><div><span>Acierto general</span><b>${acierto === null ? '–' : `${acierto} %`}</b></div><div><span>Ejercicios respondidos</span><b>${intentos}</b></div><div><span>Días seguidos jugando</span><b>${p.diasSeguidos || 0}</b></div></div>
       <h2>Recomendaciones</h2><ul>${rec.map((x) => `<li>${x}</li>`).join('')}</ul>
+    ${Object.keys(p.practicasMJ||{}).length ? `<h2>Práctica en minijuegos</h2><table><tr><th>Habilidad</th><th>Intentos</th><th>A la primera</th><th>Corregidos</th><th>Errores</th></tr>
+      ${Object.entries(p.practicasMJ).map(([k,s])=>fila([esc(k),+s.intentos,+s.inicial,+s.corregido,+s.errores])).join('')}</table>
+      <p>Algunas rondas también se registran en su unidad. No sumes ambos totales. En casa, elijan un ejercicio corregido y cambien un número. Pídele que explique qué cambia y compruebe el resultado.</p>`:''}
       <div class="cols"><div><h2>Temas que domina</h2>${fuertes.length ? `<table><tr><th>Tema</th><th>Acierto</th></tr>${fuertes.map((x) => fila([esc(x.t.titulo), `${x.pct} % <span class="muted">(${x.i})</span>`])).join('')}</table>` : '<p class="muted">Aún no hay suficientes respuestas.</p>'}</div>
       <div><h2>Temas que le cuestan</h2>${debiles.length ? `<table><tr><th>Tema</th><th>Acierto</th></tr>${debiles.map((x) => fila([esc(x.t.titulo), `${x.pct} % <span class="muted">(${x.i})</span>`])).join('')}</table>` : '<p class="muted">Aún no hay suficientes respuestas.</p>'}</div></div>
       ${diag}

@@ -322,14 +322,31 @@
   const corazones = (n, max) => Array.from({ length: max }, (_, i) => corazon(i < n)).join('');
 
   const sfx = (n) => { if (window.Sonido) Sonido.sfx(n); };
+  // Un solo aviso no modal a la vez, con prioridad para eventos del mundo.
+  const bandeja = [], notificaciones = [];
+  let avisoActual = null;
   function toast(msg, tipo = '') {
-    const t = $('toast');
-    t.textContent = msg;
-    t.className = tipo;
-    t.style.opacity = '1';
-    clearTimeout(toast._t);
-    toast._t = setTimeout(() => { t.style.opacity = '0'; setTimeout(() => t.classList.add('oculto'), 300); }, 2800);
+    if (!msg || msg === avisoActual?.msg || bandeja.some(a => a.msg === msg)) return;
+    notificaciones.unshift(msg);
+    notificaciones.length = Math.min(10, notificaciones.length);
+    if (tipo === 'alerta') bandeja.unshift({ msg, tipo });
+    else if (bandeja.length < 5) bandeja.push({ msg, tipo });
+    despacharAvisos();
   }
+  function despacharAvisos() {
+    if (avisoActual || !bandeja.length || !$('capa').classList.contains('oculto') || $('pantalla-carga')) return;
+    const t = $('toast');
+    avisoActual = bandeja.shift();
+    t.textContent = avisoActual.msg;
+    t.className = avisoActual.tipo;
+    t.style.opacity = '1';
+    toast._t = setTimeout(() => {
+      t.style.opacity = '0'; t.classList.add('oculto');
+      avisoActual = null;
+      despacharAvisos();
+    }, 3400);
+  }
+  setInterval(despacharAvisos, 650);
 
   // ===================================================================
   // Estado, sesión y guardado
@@ -1070,8 +1087,8 @@
     document.querySelectorAll('.ing-letras').forEach((el, k) => { el.innerHTML = [...el.textContent].map((c, i) => `<span style="--i:${i + k * 4}">${c}</span>`).join(''); });
     const S = ['π', '∑', '√', '÷', '∞', '%', '×', '±', '½', 'x²', '≠', 'Δ', '+', '='];
     $('ing-simbolos').innerHTML = Array.from({ length: 18 }, (_, i) => `<span style="--x:${(i * 53) % 100}%;--d:${9 + (i % 6) * 2}s;--r:${(i % 2 ? -1 : 1) * (12 + i * 8)}deg;--t:${0.9 + (i % 4) * 0.35}rem;animation-delay:-${i * 1.4}s">${S[i % S.length]}</span>`).join('');
-    const fila = [['zorro', 0], ['emperador', 7], ['luna', 3], ['cazadora', 8], ['condor', 4], ['minotauro', 6], ['copihue', 1], ['archimago', 9]];
-    $('ing-desfile').innerHTML = fila.map(([p, m], i) => `<div class="ing-caminante" style="--d:${30 + (i % 3) * 5}s;--retraso:-${i * 4.2}s"><span class="ing-masc" style="--fila:${m}"></span><span class="ing-sprite" style="background-image:url('assets/pj/${p}_nada.png')"></span></div>`).join('');
+    const fila = [['zorro', 0], ['emperador', 7], ['luna', 3], ['cazadora', 8], ['condor', 4], ['minotauro', 6], ['copihue', 1], ['archimago', 10]];
+    $('ing-desfile').innerHTML = fila.map(([p, m], i) => `<div class="ing-caminante" style="--d:${30 + (i % 3) * 5}s;--retraso:-${i * 4.2}s"><span class="ing-masc" style="--fila:${m};--filas:${window.FILAS_MASCOTAS.length}"></span><span class="ing-sprite" style="background-image:url('assets/pj/${p}_nada.png')"></span></div>`).join('');
     if (!quieto) window.addEventListener('pointermove', (e) => {
       if ($('ingreso').classList.contains('oculto')) return;
       const x = e.clientX / window.innerWidth - 0.5, y = e.clientY / window.innerHeight - 0.5;
@@ -1091,7 +1108,7 @@
     const cont = $('personajes');
     cont.innerHTML = PERSONAJES.filter((p) => !p.nivel).map((p) => `
       <button type="button" class="opcion" data-pj="${p.id}" aria-pressed="false" aria-label="Personaje ${p.nombre}">
-        <span class="retrato" style="background-image:url('assets/pj/${p.id}_nada.png')"></span>
+        <span class="retrato" style="background-image:url('assets/pj/${p.id}_nada.png')">${Insignias.html(p.id)}</span>
         <span style="font-size: 12px">${p.nombre}</span>
       </button>`).join('');
     const marcar = () => {
@@ -1226,7 +1243,7 @@
   function prepararInvitado() {
     $('inv-personajes').innerHTML = PERSONAJES.filter((p) => !p.nivel).map((p) => `
       <button type="button" class="opcion" data-ipj="${p.id}" aria-pressed="${p.id === inv.pj}" aria-label="Personaje ${p.nombre}">
-        <span class="retrato" style="background-image:url('assets/pj/${p.id}_nada.png')"></span>
+        <span class="retrato" style="background-image:url('assets/pj/${p.id}_nada.png')">${Insignias.html(p.id)}</span>
         <span style="font-size: 12px">${p.nombre}</span>
       </button>`).join('');
     const marcar = () => {
@@ -1464,7 +1481,7 @@
     $: (id) => $(id), esc: (s) => esc(s), mate: (s) => mate(s), toast: (t, c) => toast(t, c), sfx: (k) => sfx(k),
     fichas: () => (esDocente() ? Infinity : fichas()), fichaAc: () => (S && S.fichaAc) || 0, gastarFicha: () => gastarFicha(), get ACIERTOS_FICHA() { return ACIERTOS_FICHA; },
     S: () => S, sesion: () => sesion, escena: () => escena, esDocente: () => esDocente(), hoy: () => diaChile(),
-    registrar: (t, ok) => registrar(t, ok), contar: (k, n) => contar(k, n), guardar: (i) => guardar(i),
+    fichaPorAcierto, registrar: (t, ok) => registrar(t, ok), contar: (k, n) => contar(k, n), guardar: (i) => guardar(i),
     darPremio: (r, xp, f) => darPremio(r, xp, f), paquete: (c, v, t) => paquete(c, v, t), avanzar: (ev) => avanzarMision(ev),
     nombreZona: (z) => (z === 'base' ? 'Tu base' : nombreZona(z)),
     // usados por los módulos aparte (pareja.js)
@@ -1478,6 +1495,9 @@
   window.addEventListener('resize', () => { if (S && !$('hud').classList.contains('oculto')) prepararMovil(); });
 
   function empezar() {
+    if ($('panel-sonido').parentNode === document.body) {
+      $('panel-sonido').classList.add('oculto'); $('hud').append($('panel-sonido'));
+    }
     $('ingreso').classList.add('oculto');
     prepararMovil();
     $('hud').classList.remove('oculto');
@@ -1509,9 +1529,9 @@
     $('btn-reportar').classList.toggle('oculto', esDocente());
     setTimeout(() => latir(), 1500);
     if (guardado.length) trasCarga(() => toast(`Volviste a tu base. Lo que llevabas quedó en tu cofre: ${guardado.map(([r, n]) => `${n} ${nombreRec(r)}`).join(', ')}.`));
-    if (window.Sonido && !Sonido.cfg.on) trasCarga(() => toast('🔊 El juego tiene música y efectos: actívalos con el botón de sonido (arriba). En clases, usa audífonos.'));
+
     if (esDocente() && sesion.modo === 'docente') trasCarga(() => setTimeout(() => esperarYAbrir(() => abrirBasesDocente(true)), 1500));
-    trasCarga(() => toast(esDocente() ? 'Modo docente: recursos ilimitados y fabricación sin desafíos.' : S.creado > Date.now() - 60000 ? `¡Bienvenido, ${S.nombre}! Esta es la base de tu grupo: fabrica una carpa para tener tu casa y camina al portal para viajar.` : `¡Hola de nuevo, ${S.nombre}!`));
+    if (esDocente() || S.creado < Date.now()-60000) trasCarga(() => toast(esDocente() ? 'Modo docente: recursos ilimitados y fabricación sin desafíos.' : `¡Hola de nuevo, ${S.nombre}!`));
   }
   function pintarChatBtn() { const b = $('btn-chat'); if (b) b.classList.toggle('apagado', !chatPermitido()); }
 
@@ -1676,19 +1696,30 @@
     abrir(html, clase = '', alCerrar = null) {
       if (juegoCerrado && clase !== 'bloqueo') return;
       const m = $('modal');
+      if (!this.abierto) this.regreso = document.activeElement;
+      if (avisoActual) {
+        clearTimeout(toast._t);
+        $('toast').classList.add('oculto');
+        bandeja.unshift(avisoActual); avisoActual = null;
+      }
+      const anterior = m.contains(document.activeElement) ? document.activeElement : null;
+      const previo = anterior && anterior.getAttribute('role') === 'tab' ? anterior.textContent : '';
       m.className = 'modal ' + clase + (/(^|\s)(excava-modal|laberinto|carrera|cristales-modal|escalada-modal|minijuego|ar-juego)(\s|$)/.test(clase) ? ' pantalla' : '');
       m.innerHTML = html;
       { const en = /class="enunciado"[^>]*>([\s\S]{0,160})/.exec(html); if (en && en[1] !== ultEnunciado) { ultEnunciado = en[1]; tPregunta = Date.now(); } }
       $('capa').classList.remove('oculto');
       this.abierto = true; this.alCerrar = alCerrar; this.teclas = null;
       // nunca se enfoca una alternativa: así mantener Intro apretado no responde solo
-      const foco = m.querySelector('[data-foco]') || m.querySelector('button:not(.alt):not(.mj-camino-op)');
+      const foco = (previo && Array.from(m.querySelectorAll('[role=tab]')).find(b => b.textContent === previo)) || m.querySelector('[data-foco]') || m.querySelector('button:not(:disabled):not(.alt):not(.mj-camino-op)');
       if (foco) foco.focus();
+      if (previo && foco) foco.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     },
     cerrar() {
       $('capa').classList.add('oculto');
       $('modal').innerHTML = '';
       this.abierto = false; this.teclas = null;
+      const volver = this.regreso; this.regreso = null;
+      (volver?.isConnected && volver.getClientRects().length && volver !== document.body ? volver : $('juego')).focus({ preventScroll: true });
       const f = this.alCerrar; this.alCerrar = null;
       if (f) f();
       revisarPendientes();
@@ -2032,15 +2063,7 @@
   // Aviso grande cuando el jefe aparece en el mapa
   function avisoJefe(nombre) { avisoGrande('¡El jefe ha aparecido!', 'Búscalo y derrótalo', nombre); }
   function avisoGrande(titulo, sub, pie, clase = '') {
-    const a = $('aviso-jefe');
-    a.querySelector('b').textContent = titulo;
-    a.querySelector('span').textContent = sub;
-    a.querySelector('small').textContent = pie;
-    a.className = `aviso-jefe ${clase}`;
-    a.classList.remove('oculto', 'sale'); void a.offsetWidth; a.classList.add('entra');
-    clearTimeout(avisoJefe._t);
-    avisoJefe._t = setTimeout(() => { a.classList.add('sale'); setTimeout(() => a.classList.add('oculto'), 600); }, 4200);
-    if (navigator.vibrate) { try { navigator.vibrate([200, 80, 200]); } catch (e) { /* */ } }
+    toast([titulo, sub, pie].filter(Boolean).join(' · '), 'alerta');
   }
 
   // ===================================================================
@@ -2083,8 +2106,9 @@
     const ver = Boolean(S && sc && sc.jugador && sc.sys && sc.sys.isActive() && !$('hud').classList.contains('oculto'));
     el.classList.toggle('oculto', !ver);
     if (!ver) return;
+    if (sc.sombraMina?.active) sc.sombraMina.setAlpha(document.body.classList.contains('mina-clara') ? sc.sombraMina.base * .45 : sc.sombraMina.base);
     if (mm.sc !== sc) prepararMinimapa(sc);
-    const cv = $('mm-cv'), g = cv.getContext('2d'), k = mm.k, ahora = Date.now(), pulso = 0.5 + 0.5 * Math.sin(ahora / 180);
+    const cv = $('mm-cv'), g = cv.getContext('2d'), k = mm.k, ahora = Date.now(), pulso = document.body.classList.contains("sin-sacudidas") ? 0 : 0.5 + 0.5 * Math.sin(ahora / 180);
     g.fillStyle = '#1d3326'; g.fillRect(0, 0, cv.width, cv.height);
     if (mm.fondo) g.drawImage(mm.fondo, 0, 0, cv.width, cv.height);
     g.fillStyle = 'rgba(0,0,0,.18)'; g.fillRect(0, 0, cv.width, cv.height);
@@ -2106,8 +2130,9 @@
     // objetos del mundo
     for (const o of sc.objetos) {
       if (o.desafio) { if (o.activo && o.tipo !== 'coord' && o.tipo !== 'tesoro') { punto(o.x, o.y, 3.5 + pulso, '#c08aff', '#2a1440'); } continue; }
+      if ($('mm-rec').checked && o.activo && ['arbol','roca','mineral'].includes(o.tipo)) punto(o.x,o.y,2,'#97fb90','#09241e');
       switch (o.tipo) {
-        case 'portal': punto(o.x, o.y, 4.5, '#3ad6ff', '#0b3a48'); break;
+        case 'portal': punto(o.x,o.y,5,'#29edff','#0b3a48');punto(o.x,o.y,2.5,'#093846');break;
         case 'dios': { const A = estadoAltar(); icono(o.x, o.y - 30, o.i === 5 ? '👑' : o.i < A.v ? '☠️' : o.i === A.v ? '⚔️' : '💤', o.i === 5 ? 16 : 12, o.activo === false ? 0 : 1); break; }
         case 'cofre': if (o.activo) { g.fillStyle = '#ffcf4a'; g.fillRect(o.x * k - 2, o.y * k - 2, 4, 4); } break;
         case 'fogata': case 'cofre_base': case 'comercio': punto(o.x, o.y, 2.5, '#ff9a3a'); break;
@@ -2116,7 +2141,7 @@
         case 'esfinge': icono(o.x, o.y, '🏺', 11, 0.9); break;
         case 'muelle': icono(o.x, o.y, '⚓', 10, 0.85); break;
         case 'trotamundos': icono(o.x, o.y, '👹', 20, 1); break;
-        case 'mj': icono(o.x, o.y, o.ico || '🎲', 10, 0.85); break;
+        case 'mj': if ($('mm-mj').checked) icono(o.x,o.y,'◆',12);break;
         case 'carrera': icono(o.x, o.y, '🛤️', 10, 0.85); break;
         case 'obra': if (!o.listo) icono(o.x, o.y, '🏗️', 11, 0.9); break;
         case 'santuario': case 'coloso': case 'dragon': case 'faraon': {
@@ -2140,17 +2165,25 @@
       else punto(x, y, 2.5, '#c08aff');
     }
     // enemigos
-    for (const e of sc.enemigos || []) {
+    if ($('mm-enem').checked) for (const e of sc.enemigos || []) {
       if (!e.activo || !e.s || !e.s.visible) continue;
       if (e.dorada) icono(e.s.x, e.s.y, '⭐', 11);
       else if (e.buscado) icono(e.s.x, e.s.y, '👑', 10);
-      else punto(e.s.x, e.s.y, e.horda ? 2.6 : 2, '#ff5a4a');
+      else {
+        const x=e.s.x*k, y=e.s.y*k;
+        g.fillStyle='#ff644f';g.beginPath();g.moveTo(x,y-4);g.lineTo(x+3,y+2);g.lineTo(x-3,y+2);g.fill();
+      }
     }
     if (sc.des && sc.des.ladron) icono(sc.des.ladron.s.x, sc.des.ladron.s.y, '🦹', 12);
     // compañeros y tú
     for (const o of (sc.otros && sc.otros.values()) || []) if (o.spr && o.spr.alpha > 0) punto(o.spr.x, o.spr.y, 3, '#5ab0ff', '#0b2440');
     const v = sc.cameras.main.worldView;
     g.strokeStyle = 'rgba(255,255,255,.45)'; g.lineWidth = 1; g.strokeRect(v.x * k, v.y * k, v.width * k, v.height * k);
+    if(sc.rutaMW){
+      g.setLineDash([4,3]);g.strokeStyle='#fff4a3';g.lineWidth=2;
+      g.beginPath();g.moveTo(sc.jugador.x*k,sc.jugador.y*k);g.lineTo(sc.rutaMW.x*k,sc.rutaMW.y*k);g.stroke();g.setLineDash([]);
+      punto(sc.rutaMW.x,sc.rutaMW.y,4,'#ffde68','#17262f');
+    }
     punto(sc.jugador.x, sc.jugador.y, 3.6 + pulso * 0.8, '#ffffff', '#12201a');
     // pie y alerta
     const alerta = ahora < mm.alertaHasta;
@@ -2159,10 +2192,17 @@
     const z = $('mm-zona'); const nz = nombreZona(sc.zona); if (z.textContent !== nz) z.textContent = nz;
   }
   setInterval(() => { try { pintarMinimapa(); } catch (e) { /* el minimapa nunca debe romper el juego */ } }, 200);
+  $('mm-cv').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();e.currentTarget.click();}};
+  $('minimapa').onkeydown=e=>{
+    if(e.key==='Escape' && $('minimapa').classList.contains('grande')){$('mm-cv').click();$('mm-cv').focus();}
+  };
   document.addEventListener('click', (e) => {
     const el = $('minimapa'); if (!el) return;
+    if(e.target.closest('.mm-filtros'))return;
     if (el.contains(e.target)) el.classList.toggle('grande');
     else if (el.classList.contains('grande')) el.classList.remove('grande');
+    $('mm-cv').setAttribute('aria-expanded',String(el.classList.contains('grande')));
+    $('mm-cv').setAttribute('aria-label',el.classList.contains('grande')?'Reducir minimapa':'Ampliar minimapa');
   });
 
   const obraDeEscena = () => (escena && escena.rio ? 'puente' : escena && escena.valle ? 'valle' : escena && escena.prof ? 'mina' : escena && escena.cima ? 'cima' : null);
@@ -2493,7 +2533,7 @@
       <p class="nota">Cada jefe deja caer una gema única cuando lo derrotas por primera vez. Reúne las ${GEMAS_JEFE.length} para despertar el <strong>5to Mundo</strong>.</p>
       <div class="album gemas-jefe">${GEMAS_JEFE.map((g) => { const ok = (g.v() || 0) > 0; return `<div class="pez-card gj ${ok ? 'brilla' : 'falta'}"><img class="px" src="${ICONO('gjefe_' + g.id)}" alt=""><strong>${ok ? esc(g.nombre) : '???'}</strong><small>${esc(g.jefe)}</small><small class="nota-mini">${esc(g.donde)}</small></div>`; }).join('')}</div>
       <div class="quinto-sello ${listo ? 'listo' : ''}"><span class="qs-gemas">${GEMAS_JEFE.map((g) => `<i class="${(g.v() || 0) > 0 ? 'si' : ''}"></i>`).join('')}</span>
-        <div><strong>5to Mundo</strong><small>${listo ? '¡Las 8 gemas brillan! El 5to Mundo despertará muy pronto.' : `Faltan ${GEMAS_JEFE.length - tengo} ${GEMAS_JEFE.length - tengo === 1 ? 'gema' : 'gemas'} para despertarlo.`}</small></div></div>`);
+        <div><strong>5to Mundo</strong><small>${listo ? '¡El Altar está abierto! Viaja desde el portal.' : `Faltan ${GEMAS_JEFE.length - tengo} ${GEMAS_JEFE.length - tengo === 1 ? 'gema' : 'gemas'} para despertarlo.`}</small></div></div>`);
     $('aj-cerrar').addEventListener('click', () => ui.cerrar());
   }
   // Animación de K.O. (estilo juego de pelea) al derrotar a un jefe; si deja su gema, cae al final.
@@ -4415,14 +4455,9 @@
   const avisosLogro = [];
   let avisoLogroActivo = false;
   function mostrarAvisoLogro() {
-    if (avisoLogroActivo || !avisosLogro.length) return;
-    const l = avisosLogro.shift(); avisoLogroActivo = true;
-    let el = $('aviso-logro');
-    if (!el) { el = document.createElement('button'); el.type = 'button'; el.id = 'aviso-logro'; el.className = 'aviso-logro'; document.body.appendChild(el); el.addEventListener('click', () => { if (!ui.abierto) abrirLogros(); }); }
-    el.innerHTML = `<span class="al-icono">${l.icono}</span><span><small>¡Logro desbloqueado!</small><b>${esc(l.nombre)}</b><em>Nuevo título: «${esc(l.titulo)}»</em></span>`;
-    el.classList.remove('sale'); el.classList.add('entra');
+    if (!avisosLogro.length) return;
+    for (const l of avisosLogro.splice(0)) toast('🏅 ' + l.nombre + ' · Nuevo título «' + l.titulo + '»');
     sfx('logro');
-    setTimeout(() => { el.classList.remove('entra'); el.classList.add('sale'); setTimeout(() => { avisoLogroActivo = false; mostrarAvisoLogro(); }, 500); }, 3800);
   }
   setInterval(() => { if (S) revisarLogros(); }, 4000);
   // Zonas visitadas (para los logros de exploración)
@@ -4459,11 +4494,15 @@
       </div>`;
     };
     const porCat = (c) => LOGROS.filter((l) => l.cat === c);
+    const cercanos = LOGROS.filter(l=>!S.logros[l.id]).map(l=>{
+      try { return {l, v:Number(l.v())||0}; } catch { return {l,v:0}; }
+    }).filter(({v,l})=>v>0 && v<l.meta).sort((a,b)=>b.v/b.l.meta-a.v/a.l.meta).slice(0,2);
     ui.abrir(`
       <div class="modal-cab"><div><span class="etq">Metas a largo plazo · ${tengo} de ${LOGROS.length} logros</span><h2 id="modal-titulo">🏆 Logros y títulos</h2></div><button type="button" class="btn" id="lg-cerrar">Cerrar</button></div>
       <div class="lg-resumen"><div class="barra meta"><i style="width:${Math.round((tengo / LOGROS.length) * 100)}%"></i></div>
         <span>Título equipado: ${tituloActual() ? `<b class="lg-equipado">«${esc(tituloActual())}»</b>` : '<span class="nota">ninguno · cada logro desbloquea un título que se muestra arriba de tu nombre</span>'}</span></div>
       <div class="pestanas lg-pestanas" role="tablist">${cats.map((c) => { const n = porCat(c).filter((l) => S.logros[l.id]).length; return `<button type="button" role="tab" data-cat="${c}" aria-selected="${c === actual}">${CATS_LOGRO[c]} <small>${n}/${porCat(c).length}</small></button>`; }).join('')}</div>
+      ${cercanos.length ? `<details class="rumbo"><summary>Próximos logros · ${cercanos.map(x=>esc(x.l.nombre)).join(' y ')}</summary>${cercanos.map(({l,v})=>`<p>${esc(l.desc)} · Faltan ${l.meta-v}</p>`).join('')}</details>`:''}
       <div class="logros">${porCat(actual).map(tarjeta).join('')}</div>`, 'ancho logros-modal');
     $('lg-cerrar').addEventListener('click', () => ui.cerrar());
     document.querySelectorAll('[data-cat]').forEach((b) => b.addEventListener('click', () => abrirLogros(b.dataset.cat)));
@@ -4489,7 +4528,7 @@
     { id: 'fenix', nombre: 'Fénix de fuego', nivel: 70, v: () => ((S.nivel || 1) >= 70 ? 1 : 0) },
     { id: 'unicornio', nombre: 'Unicornio de cristal', nivel: 90, v: () => ((S.nivel || 1) >= 90 ? 1 : 0) },
   ];
-  const MASCOTA = Object.fromEntries(MASCOTAS.map((m, i) => [m.id, { ...m, fila: i }]));
+  const MASCOTA = Object.fromEntries(MASCOTAS.map((m, i) => [m.id, { ...m, fila: window.FILAS_MASCOTAS.indexOf(m.id) }]));
   const mascotaLibre = (id) => Boolean(MASCOTA[id]) && (esDocente() || (MASCOTA[id].v() || 0) > 0);
   const mascotasLibres = () => MASCOTAS.filter((m) => mascotaLibre(m.id));
   const puedeMascota = () => esDocente() || (S.nivel || 1) >= NIVEL_MASCOTA;
@@ -4545,26 +4584,31 @@
     let ic = 0;
     const consejo = () => { const s = el.querySelector('.pc-consejo span'); s.classList.remove('entra'); void s.offsetWidth; s.textContent = orden[ic++ % orden.length]; s.classList.add('entra'); };
     consejo();
-    const MIN = 4500, t0 = Date.now();
+    const t0 = Date.now();
     const estados = ['Preparando tu base…', 'Cargando mundos…', 'Afilando herramientas…', 'Despertando a los jefes…', 'Ordenando tu cofre…', '¡Casi listo!'];
     carga = { real: 0, listo: false, fin: null };
     const tc = setInterval(consejo, 3200);
     const tick = setInterval(() => {
       const t = Date.now() - t0;
       const listo = Boolean(escena && escena.jugador);
-      const tiempo = Math.min(1, t / MIN);
-      const p = listo ? Math.min(tiempo, 1) : Math.min(0.92, Math.min(tiempo, 0.35 + carga.real * 0.6));
+      const p = listo ? 1 : Math.min(0.96, 0.05 + carga.real * 0.91);
+      if (!listo && t > 16000 && !el.querySelector('button')) {
+        const b = document.createElement('button');
+        b.type = 'button'; b.className = 'btn pri'; b.textContent = 'La carga está tardando. Reintentar';
+        b.onclick = () => location.reload();
+        el.querySelector('.pc-caja').append(b);
+      }
       const pct = Math.round(p * 100);
       el.querySelector('.pc-barra i').style.width = `${pct}%`;
       el.querySelector('.pc-barra').setAttribute('aria-valuenow', pct);
       el.querySelector('.pc-estado').textContent = pct >= 100 ? '¡Listo!' : `${estados[Math.min(estados.length - 1, Math.floor(p * estados.length))]} ${pct}%`;
-      if (listo && t >= MIN) {
+      if (listo) {
         clearInterval(tick); clearInterval(tc);
         setTimeout(() => {
           el.classList.add('sale'); carga = null;
-          setTimeout(() => el.remove(), 600);
+          setTimeout(() => el.remove(), 230);
           tareasTrasCarga.splice(0).forEach((f, i) => setTimeout(f, i * 2900));
-        }, 400);
+        }, 60);
       }
     }, 100);
   }
@@ -4736,7 +4780,7 @@
       <div class="pjs-eq">${PERSONAJES.map((p) => {
         const ok = pjLibre(p.id);
         return `<button type="button" class="pj-eq ${p.hab ? 'elem ' + p.hab.clase : ''} ${p.leyenda ? 'leyenda' : ''} ${ok ? '' : 'bloq'}" data-pjeq="${p.id}" aria-pressed="${S.pj === p.id}" ${ok ? '' : 'disabled'} title="${esc(p.nombre + (p.hab ? ` · ${p.hab.nombre}: quita ${p.hab.dano}` : '') + (ok ? '' : ` · Se desbloquea en el nivel ${p.nivel}`))}">
-          <span class="retrato" style="background-image:url('assets/pj/${p.id}_nada.png')"></span><small>${ok ? esc(p.nombre) : `🔒 Nv. ${p.nivel}`}</small></button>`;
+          <span class="retrato" style="background-image:url('assets/pj/${p.id}_nada.png')">${Insignias.html(p.id)}</span><small>${ok ? esc(p.nombre) : `🔒 Nv. ${p.nivel}`}</small></button>`;
       }).join('')}</div>
       <p class="nota">✨ Desde el nivel 30 se desbloquean personajes con <b>habilidad especial</b>: se carga con ${HAB_CARGA} respuestas correctas seguidas (un error la vuelve a 0) y en combate quita una cantidad fija de vida, también a los jefes. ${sig ? `Próximo: <b>${esc(sig.nombre)}</b> en el nivel ${sig.nivel} (vas en el ${S.nivel || 1}).` : '¡Ya desbloqueaste todos los personajes!'}</p>`;
   }
@@ -4766,8 +4810,9 @@
   // Con cinematicas.js se ve el movimiento especial completo contra el blanco (retrato del enemigo o jefe);
   // corta: a doble velocidad (enemigos comunes). Con «reducir movimiento» queda este destello de siempre.
   function fxHabilidad(h, tex, n, quien, alTerminar, blanco = '', corta = false) {
+    if(document.body.classList.contains('sin-sacudidas')){if(alTerminar)alTerminar();return;}
     const p = PERSONAJES.find((x) => x.hab === h);
-    if (p && window.Cine && !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) {
+    if (p && !document.body.classList.contains("sin-sacudidas") && window.Cine && !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) {
       Cine.habilidad({ id: p.id, nombre: p.nombre, hab: h, hojaPj: `assets/pj/${tex}.png`, blanco, n, quien: quien || '', corta }).then(() => { if (alTerminar) alTerminar(); });
       return;
     }
@@ -5528,9 +5573,9 @@
     // el error típico detrás de la respuesta equivocada va primero: es lo que más enseña
     const reciente = ultErr && ultErr.tema === d.tema && Date.now() - ultErr.t < 20000;
     const dx = d && d.opciones ? diagnosticoError(d.opciones[d.correcta], elegidaTxt != null ? elegidaTxt : reciente ? ultErr.r : null) : null;
-    if (dx) { p.unshift(['🔍', 'Tu error', dx.txt]); if (reciente && elegidaTxt == null && ultErr.entrada) ultErr.entrada.t = dx.tipo; }
+    if (dx) { p.unshift(['🔍', 'Una posibilidad', dx.txt]); if (reciente && elegidaTxt == null && ultErr.entrada) ultErr.entrada.t = dx.tipo; }
     pap.id = String(Math.random()).slice(2, 9); pap.n = 1;
-    return `<div class="mensaje mal paso-a-paso" role="status" data-pap="${pap.id}"><b>${esc(intro)}</b> Veámoslo paso a paso:
+    return `<div class="mensaje mal paso-a-paso" role="status" data-pap="${pap.id}"><b>${esc(intro)}</b> <details class="revision-preg"><summary>Revisar ejercicio anterior</summary>${mate(d.enunciado)}${elegidaTxt != null || reciente ? '<p>Tu respuesta · ' + mate(String(elegidaTxt ?? ultErr.r)) + '</p>' : ''}</details>
       <ol>${p.map(([ico, t, x], i) => `<li data-i="${i}"><span>${ico} <b>${esc(t)}:</b> ${mate(x)}</span></li>`).join('')}</ol>
       <div class="pap-botones"><button type="button" class="btn mini pap-sig">Siguiente paso ▶</button><button type="button" class="btn mini pap-todo">Ver todo</button></div>
       ${cierre ? `<small class="pap-cierre">${esc(cierre)}</small>` : ''}</div>`;
@@ -5695,22 +5740,32 @@
     let t = String(s ?? '').trim().replace(/[−–]/g, '-').replace(/\s+/g, '').replace(/^\+/, '').replace(/^\$/, '').replace(/(°C|°|cm²|m²|km²|cm³|m³|km|cm|mm|m|kg|g|ml|L|%|\$)$/i, '');
     if (!t) return null;
     const f = t.match(/^(-?\d+)\/(-?\d+)$/);
-    if (f) { const a = Number(f[1]), b = Number(f[2]); return b ? { v: a / b, frac: [a, b] } : null; }
+    if (f) { const a = Number(f[1]), b = Number(f[2]); return b && Number.isSafeInteger(a) && Number.isSafeInteger(b) ? { v: a / b, frac: [a, b] } : null; }
     if (t.includes(',')) t = t.replace(/\./g, '').replace(',', '.');
     else if (/^-?\d{1,3}(\.\d{3})+$/.test(t)) t = t.replace(/\./g, '');
     return /^-?\d+(\.\d+)?$/.test(t) ? { v: Number(t), frac: null } : null;
   }
-  function abiertaPosible(d) { return Boolean(d && d.opciones && d.opciones.length > 1 && d.opciones.every((o) => valorDe(o))); }
+  function abiertaPosible(d) {
+    if (!d?.opciones || d.opciones.length < (d.forzarAbierta ? 1 : 2) || !d.opciones.every(o => valorDe(o))) return false;
+    if (d.modalidad === 'seleccion' || /\b(de (?:est[ao]s|l[ao]s siguientes|ell[ao]s)|alternativas?|opciones?|elige|selecciona|marca la|entre los siguientes|cuál (?:es (?:el |la )?)?(?:mayor|menor))\b/i.test(d.enunciado)) return false;
+    if (d.modalidad === 'irreducible') return true;
+    return d.opciones.every((o, i) => i === d.correcta || valorDe(o).v !== valorDe(d.opciones[d.correcta]).v);
+  }
   function usarAbierta(d) { return Boolean(S && d && rangoDe(d.tema) >= 1 && abiertaPosible(d) && Math.random() < 0.45); }
   function compararAbierta(d, txt) {
     const c = valorDe(d.opciones[d.correcta]), r = valorDe(txt);
-    if (!r) return { ok: false, motivo: 'formato' };
-    if (!c || Math.abs(c.v - r.v) > 1e-9 * Math.max(1, Math.abs(c.v))) return { ok: false };
-    if (r.frac && c.frac && mcd(r.frac[0], r.frac[1]) > 1) return { ok: false, motivo: 'simplificar' };
+    if (/\/\s*[-−+]?0+\s*$/.test(txt)) return {ok:false, motivo:'cero'};
+    if (!r || !Number.isFinite(r.v) || /\d\s+\d/.test(txt)) return { ok:false, motivo:'formato' };
+    const exige = d.modalidad === 'irreducible' || /irreducible|simplifica.*fracci|fracci.*simplificad/i.test(d.enunciado);
+    if (!c || (c.frac && r.frac
+        ? BigInt(c.frac[0]) * BigInt(r.frac[1]) !== BigInt(c.frac[1]) * BigInt(r.frac[0])
+        : Math.abs(c.v - r.v) > 1e-9 * Math.max(1, Math.abs(c.v)))) return { ok:false };
+    if (exige && (!r.frac || mcd(...r.frac) !== 1)) return {ok:false, motivo:'simplificar'};
     return { ok: true };
   }
   function avisoAbierta(motivo) {
-    return motivo === 'simplificar' ? '<div class="mensaje pista" role="status">¡Casi! Tu fracción vale lo mismo, pero simplifícala al máximo.</div>'
+    if (motivo === 'cero') return '<div class="mensaje pista" role="status">El denominador debe ser distinto de cero.</div>';
+    return motivo === 'simplificar' ? '<div class="mensaje pista" role="status">El valor coincide. Escribe una fracción a/b y divide ambos términos por su máximo común divisor.</div>'
       : '<div class="mensaje pista" role="status">No entendí tu respuesta: escribe solo un número, por ejemplo −12, 2,5 o 3/4.</div>';
   }
   function anotarEscrita(d, txt) {
@@ -5736,7 +5791,7 @@
   function abrirSerie({ etq, titulo, nota, preguntas, abierta, alFin, registrarStats = true }) {
     let i = 0, elegida = null, escrito = '', aciertos = 0, msg = '';
     const det = [];
-    preguntas.forEach((d) => { d.ab = Boolean(d.forzarAbierta || (abierta && abiertaPosible(d) && Math.random() < 0.5)); });
+    preguntas.forEach((d) => { d.ab = Boolean(abiertaPosible(d) && (d.forzarAbierta || (abierta && Math.random() < 0.5))); });
     const responder = () => {
       const d = preguntas[i]; let ok;
       if (d.ab) {
@@ -5757,7 +5812,7 @@
       ui.abrir(`<div class="modal-cab"><div><span class="etq">${etq} · ${i + 1} de ${preguntas.length}</span><h2 id="modal-titulo">${esc(titulo)}</h2></div><div class="pildoras"><span class="pildora">Aciertos: ${aciertos}</span></div></div>
         ${nota ? `<p class="nota">${nota}</p>` : ''}${msg}
         ${d.paso ? `<p class="paso-serie">${esc(d.paso)}</p>` : ''}${d.pistaVista ? `<div class="mensaje pista">💡 ${mate(d.pistaVista)}</div>` : ''}
-        ${enunciadoHTML(d)}
+        <strong class="paso-serie">Ahora tú</strong>${enunciadoHTML(d)}
         ${d.ab ? abiertaHTML(escrito) : alternativasHTML({ ...d, repaso: false }, elegida, new Set(), false)}
         <div class="acciones"><button type="button" class="btn" id="se-salir">Salir</button><button type="button" class="btn pri" id="se-ok" ${(d.ab ? !escrito.trim() : elegida === null) ? 'disabled' : ''}>Responder</button></div>`, 'serie');
       document.querySelectorAll('#modal .alt').forEach((b) => b.addEventListener('click', () => { elegida = Number(b.dataset.i); pintar(); }));
@@ -5810,6 +5865,12 @@
 
   // ---------- Mi progreso: maestría por tema y talentos (tecla P) ----------
   function nombreMundo(u) { const m = MUNDOS[u]; return m ? (typeof m.nombre === 'string' ? m.nombre : m.nombre[S.curso] || Object.values(m.nombre)[0]) : u; }
+  function resumenPracticas() {
+    const practicas = Object.entries(S.practicasMJ||{});
+    return practicas.length ? `<details class="rumbo"><summary>Minijuegos · habilidades practicadas (${practicas.length})</summary>
+      <p class="nota">El orden de números, la suma de fracciones, la probabilidad y los porcentajes sucesivos se registran aquí. Solo suman maestría las rondas que coinciden con un tema de tu curso.</p>
+      ${practicas.map(([t,s])=>`<p><b>${esc(t)}</b> · ${+s.intentos} intentos<br>${+s.inicial} al primer intento · ${+s.corregido} con corrección · ${+s.errores} errores</p>`).join('')}</details>`:'';
+  }
   function abrirProgreso(tab = 'maestria') {
     if (!S) return;
     const cuenta = [0, 0, 0, 0];
@@ -5831,19 +5892,20 @@
     const libres = puntosTalento() - puntosUsados();
     const cuerpoM = `<div class="prog-resumen"><span>🥇 <b>${cuenta[3]}</b> oro</span><span>🥈 <b>${cuenta[2]}</b> plata</span><span>🥉 <b>${cuenta[1]}</b> bronce</span><span>▫️ <b>${cuenta[0]}</b> sin rango</span></div>
       ${repasosPendientes().filter((t) => Preguntas.unidadDeTema(S.curso, t)).length ? `<div class="mensaje pista prog-repasar"><span>🧠 <b>Para repasar hoy:</b> ${repasosPendientes().filter((t) => Preguntas.unidadDeTema(S.curso, t)).slice(0, 5).map((t) => `<button type="button" class="btn mini" data-practicar="${t}">${esc(Preguntas.tituloDe(t))}</button>`).join(' ')}</span></div>` : ''}
-      ${debiles.length ? `<div class="mensaje prog-mejorar"><span>🎯 <b>Para mejorar:</b> ${debiles.map((x) => `${esc(Preguntas.tituloDe(x.k))} (${x.pct} %)`).join(' · ')}</span></div>` : ''}
+      ${debiles.length ? `<div class="mensaje prog-mejorar"><span>🎯 <button type="button" class="btn mini" data-practicar="${debiles[0].k}">Practicar ahora</button><b>Para mejorar</b> ${debiles.map((x) => `${esc(Preguntas.tituloDe(x.k))} (${x.pct} %)`).join(' · ')}</span></div>` : ''}
+      ${resumenPracticas()}
       <p class="nota">Cada respuesta correcta suma puntos al tema (+1 fácil, +2 media, +3 difícil; −1 por error). Con <b>${PTS_BRONCE}</b> llegas a bronce 🥉 (a veces tendrás que escribir el resultado) y con <b>${PTS_PLATA}</b> a plata 🥈 (preguntas más difíciles). Para oro 🥇 vence al guardián del tema.</p>
       ${unidades}`;
     const cuerpoT = `<p class="nota">Ganas <b>1 punto de talento</b> por cada tema en plata y <b>2</b> por cada tema en oro. Tienes <b>${libres}</b> ${libres === 1 ? 'punto libre' : 'puntos libres'} (de ${puntosTalento()}).</p>
       <div class="talentos">${TALENTOS.map((t) => `<div class="talento"><span class="t-ico">${t.ico}</span><div><b>${t.nombre}</b><small>${t.desc}</small><div class="t-pips">${Array.from({ length: MAX_TALENTO }, (_, i) => `<i class="${i < talento(t.id) ? 'on' : ''}"></i>`).join('')}</div></div><button type="button" class="btn sec" data-talento="${t.id}" ${libres > 0 && talento(t.id) < MAX_TALENTO ? '' : 'disabled'}>+1</button></div>`).join('')}</div>
       ${puntosUsados() ? '<button type="button" class="btn" id="t-reset">Reiniciar talentos</button>' : ''}`;
     ui.abrir(`<div class="modal-cab"><div><span class="etq">Nivel ${S.nivel} · ${total} temas</span><h2 id="modal-titulo">📈 Mi progreso</h2></div><button type="button" class="btn" id="pg-cerrar">Cerrar</button></div>
-      <div class="pestanas" role="tablist"><button type="button" role="tab" data-pg="maestria" aria-selected="${tab === 'maestria'}">🥇 Maestría</button><button type="button" role="tab" data-pg="talentos" aria-selected="${tab === 'talentos'}">🌳 Talentos${libres > 0 ? ` (${libres})` : ''}</button><button type="button" role="tab" data-pg="liga" aria-selected="${tab === 'liga'}">🏆 Liga</button><button type="button" role="tab" data-pg="estilo" aria-selected="${tab === 'estilo'}">🎨 Estilo</button><button type="button" role="tab" data-pg="duelos" aria-selected="${tab === 'duelos'}">👻 Duelos</button></div>
+      <div class="pestanas" role="tablist"><button type="button" role="tab" data-pg="maestria" aria-selected="${tab === 'maestria'}">🥇 Aprender</button><button role="tab" type="button" data-pg="colecciones" aria-selected="false">💎 Colecciones</button><button type="button" role="tab" data-pg="talentos" aria-selected="${tab === 'talentos'}">🌳 Talentos${libres > 0 ? ` (${libres})` : ''}</button><button type="button" role="tab" data-pg="liga" aria-selected="${tab === 'liga'}">🏆 Liga</button><button type="button" role="tab" data-pg="estilo" aria-selected="${tab === 'estilo'}">🎨 Estilo</button><button type="button" role="tab" data-pg="duelos" aria-selected="${tab === 'duelos'}">👻 Duelos</button></div>
       ${ascensionHTML()}
       ${tab === 'maestria' ? cuerpoM : tab === 'talentos' ? cuerpoT : '<div id="pg-extra"><p class="nota">Cargando…</p></div>'}`, 'ancho');
       if (tab === 'liga') pintarLiga(); else if (tab === 'estilo') pintarEstilo(); else if (tab === 'duelos') pintarDuelos();
     $('pg-cerrar').addEventListener('click', () => ui.cerrar());
-    document.querySelectorAll('#modal [data-pg]').forEach((b) => b.addEventListener('click', () => abrirProgreso(b.dataset.pg)));
+    document.querySelectorAll('#modal [data-pg]').forEach((b) => b.addEventListener('click', () => b.dataset.pg === 'colecciones' ? abrirMapa() : abrirProgreso(b.dataset.pg)));
     document.querySelectorAll('#modal [data-guardian]').forEach((b) => b.addEventListener('click', () => abrirGuardian(b.dataset.guardian)));
     document.querySelectorAll('#modal [data-practicar]').forEach((b) => b.addEventListener('click', () => practicarTema(b.dataset.practicar)));
     document.querySelectorAll('#modal [data-talento]').forEach((b) => b.addEventListener('click', () => {
@@ -6079,7 +6141,7 @@
 
   // ---------- Accesibilidad: texto grande, colores para daltonismo y modo liviano ----------
   const OPCIONES_ACC = [['op-texto', 'mw_texto', 'texto-grande'], ['op-dalto', 'mw_dalto', 'daltonico'], ['op-contraste', 'mw_contraste', 'alto-contraste'], ['op-lectura', 'mw_lectura', 'letra-lectura'], ['op-liviano', 'mw_liviano', 'liviano'],
-    ['op-voz', 'mw_voz', 'voz-auto'], ['op-quieto', 'mw_quieto', 'sin-sacudidas']];
+    ['op-luz', 'mw_luz', 'mina-clara'], ['op-quieto', 'mw_quieto', 'sin-sacudidas']];
   function aplicarLiviano(on) {
     try {
       const L = escena && escena.game && escena.game.loop; if (!L || L.hasFpsLimit === Boolean(on)) return;
@@ -6089,7 +6151,7 @@
   }
   OPCIONES_ACC.forEach(([id, k, cls]) => {
     const b = $(id); let on = false;
-    try { on = localStorage.getItem(k) === '1'; } catch (e) { /* sin almacenamiento */ }
+    try { on = localStorage.getItem(k) === '1' || (k === 'mw_quieto' && matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (e) { /* sin almacenamiento */ }
     document.body.classList.toggle(cls, on);
     if (!b) return;
     b.setAttribute('aria-checked', String(on));
@@ -6729,7 +6791,7 @@
       const txt = darPremio(paquete(2 + k, Math.min(4, 1 + Math.floor(k / 2)), true), xp);
       sfx('logro');
       ui.abrir(`<div class="rey-modal racha-modal"><div class="rey-brillo"></div>
-        <span class="etq">Racha de días de clases · el fin de semana no la corta</span><h2 id="modal-titulo">🔥 ${d === 1 ? '¡Bienvenido de vuelta!' : `¡${d} días seguidos!`}</h2>
+        <span class="etq">Racha de días de clases · el fin de semana no la corta</span><h2 id="modal-titulo">🔥 ${d === 1 ? '¡Primer día de racha!' : `¡${d} días seguidos!`}</h2>
         <div class="racha-dias">${Array.from({ length: 7 }, (_, i) => `<span class="${i < Math.min(7, d) ? 'on' : ''}">${i === 6 ? '🎁' : '🔥'}<small>Día ${i + 1}</small></span>`).join('')}</div>
         <p class="enunciado">Tu premio de hoy: <b>${esc(txt)}</b> y <b>${xp}</b> de experiencia.</p>
         <p class="nota">${d >= 7 ? '¡Racha máxima! Sigue entrando cada día para mantener el premio mayor.' : `Vuelve mañana: el premio crece hasta el día 7. ${d === 1 && S.diasMax > 1 ? `Tu mejor racha: ${S.diasMax} días.` : ''}`}</p>
@@ -6785,9 +6847,10 @@
 
   // ---------- Primeros pasos (tutorial para quienes recién empiezan) ----------
   const PASOS_TUT = [
+
     { txt: 'Tala un árbol: acércate y presiona E (o el botón Acción en el celular).', ok: (b) => CN('talar') > b.talar },
     { txt: 'Vuelve a tu base y fabrica algo en la fogata (tecla B): por ejemplo, el pico.', ok: (b) => (S.mejoras || []).length > b.mejoras || CN('fabricar') > b.fabricar },
-    { txt: 'Entra al portal de tu base y viaja al Bosque de los Enteros.', ok: (b) => Boolean(S.visitados && S.visitados.u1) && (b.u1 || (escena && escena.zona === 'u1')) },
+    { txt: 'Entra al portal de tu base y viaja al primer mundo.', ok: (b) => Boolean(S.visitados && S.visitados.u1) && (b.u1 || (escena && escena.zona === 'u1')) },
     { txt: 'Vence a un enemigo respondiendo bien (si fallas, pierdes un corazón).', ok: (b) => (S.vencidos || 0) > b.vencidos },
     { txt: 'Revisa tus misiones (tecla N) y tus logros (tecla L): ahí ganas premios y títulos.', ok: () => Boolean(S.tutorial && S.tutorial.vio) },
   ];
@@ -6806,7 +6869,7 @@
       el.addEventListener('click', (ev) => { if (ev.target.closest('[data-tsaltar]')) { S.tutorial.saltado = Date.now(); guardar(true); pintarTutorial(); } });
     }
     const P = PASOS_TUT[T.paso];
-    el.innerHTML = `<span class="tut-ico">🧭</span><div><small>Primeros pasos · ${T.paso + 1} de ${PASOS_TUT.length}</small><b>${esc(P.txt)}</b></div><button type="button" class="tut-saltar" data-tsaltar>Saltar</button>`;
+    el.innerHTML = `<span class="tut-ico">🧭</span><div><small>Primeros pasos · ${T.paso + 1} de ${PASOS_TUT.length}</small><b>${esc(T.paso===0 && escena.zona!=='u1'?'Sigue las marcas hasta el portal y viaja a '+nombreMundo('u1')+'.':T.paso===1 && escena.zona!=='base'?'Vuelve por el portal para fabricar en la fogata.':P.txt)}</b></div><button type="button" class="tut-saltar" data-tsaltar>Saltar</button>`;
   }
   ['btn-logros', 'btn-misiones'].forEach((id) => { const b = $(id); if (b) b.addEventListener('click', () => { if (S && S.tutorial) S.tutorial.vio = true; }); });
   document.addEventListener('keydown', (e) => { if (S && S.tutorial && !ui.abierto && /^[lnLN]$/.test(e.key)) S.tutorial.vio = true; });
@@ -6846,6 +6909,8 @@
     try {
       speechSynthesis.cancel();
       let t = textoParaLeer(en);
+      const fig = en.nextElementSibling;
+      if (fig?.classList.contains('figura-preg')) t += '. Figura. ' + (fig.querySelector('[aria-label]')?.getAttribute('aria-label') || [...fig.querySelectorAll('text')].map(n=>n.textContent).join(', '));
       if (alts && alts.length) t += '. Alternativas: ' + [...alts].map((b, i) => `${i + 1}: ${textoParaLeer(b)}`).join('. ');
       const u = new SpeechSynthesisUtterance(t);
       const v = speechSynthesis.getVoices().find((x) => /^es[-_](CL|419|MX|US)/i.test(x.lang)) || speechSynthesis.getVoices().find((x) => /^es/i.test(x.lang));
@@ -6858,7 +6923,7 @@
     new MutationObserver(() => {
       const m = $('modal'), en = m && m.querySelector('.enunciado');
       if (!en) { if (vozUltimo && !ui.abierto) { vozUltimo = ''; try { speechSynthesis.cancel(); } catch (e) { /* */ } } return; }
-      if (en.dataset.voz || !m.querySelector('.alternativas')) return;
+      if (en.dataset.voz || !m.querySelector('.alternativas, .resp-abierta')) return;
       en.dataset.voz = '1';
       const b = document.createElement('button');
       b.type = 'button'; b.className = 'btn-voz'; b.textContent = '🔊'; b.title = 'Leer en voz alta'; b.setAttribute('aria-label', 'Leer la pregunta en voz alta');
@@ -6871,7 +6936,7 @@
     if (sv) {
       const pintarV = () => sv.setAttribute('aria-checked', String(vozAuto));
       pintarV();
-      sv.addEventListener('click', (ev) => { ev.stopPropagation(); vozAuto = !vozAuto; try { localStorage.setItem('mw_voz', vozAuto ? '1' : '0'); } catch (e) { /* */ } pintarV(); toast(vozAuto ? '🗣️ Las preguntas se leerán en voz alta. También puedes tocar 🔊 junto a cada pregunta.' : 'Lectura automática desactivada. Igual puedes tocar 🔊 junto a cada pregunta.'); });
+      sv.addEventListener('click', (ev) => { ev.stopPropagation(); vozAuto = !vozAuto; try { localStorage.setItem('mw_voz', vozAuto ? '1' : '0'); } catch (e) { /* */ } pintarV(); if (!vozAuto) { speechSynthesis.cancel(); vozUltimo = ''; } toast(vozAuto ? '🗣️ Las preguntas se leerán en voz alta. También puedes tocar 🔊 junto a cada pregunta.' : 'Lectura automática desactivada. Igual puedes tocar 🔊 junto a cada pregunta.'); });
     }
   } else { const sv = $('son-voz'); if (sv) sv.remove(); }
   // ===================================================================
@@ -7304,6 +7369,7 @@
             <span class="nota">Puntos: <b>${st.puntos}</b> · Mejor racha: x${st.mejor}</span><span class="nota">Cada acierto seguido sube el multiplicador (hasta x5). Un error lo vuelve a x1.</span></aside></div>
         <div class="acciones"><span></span><button type="button" class="btn" id="dv-salir">Salir del desafío</button></div>`, 'desafio-vivo', () => { vivo.modal = false; });
       document.querySelectorAll('.alt').forEach((b) => b.addEventListener('click', () => resp(Number(b.dataset.i))));
+
       $('dv-salir').addEventListener('click', () => ui.cerrar());
       ui.teclas = (e) => { if (/^[1-4]$/.test(e.key)) resp(Number(e.key) - 1); };
     };
@@ -7338,6 +7404,7 @@
     }
     // Racha del combate: 3 aciertos seguidos dan un golpe crítico (doble); un error la rompe
     let rachaC = 0;
+    let revision = '';
 
     const pintar = () => {
       const vidaE = Math.max(0, enemigo.vida);
@@ -7366,11 +7433,12 @@
         <div class="combate-cab">
           <div class="luchador">
             <img class="px" src="${retrato}" alt="" width="72" height="72">
-            <div><span class="etq" style="color: var(--coral)">Combate · ${esc(d.titulo)}</span><h2 id="modal-titulo">${esc(E.nombre)}</h2>
+            <div><span class="etq" style="color: var(--coral)">Combate · ${esc(d.titulo)}</span><h2 id="modal-titulo">${esc(E.nombre)}</h2><small>Rival · ${vidaE} / ${enemigo.vidaMax}</small>
               <div class="barra enemigo" role="img" aria-label="Vida del enemigo: ${vidaE} de ${enemigo.vidaMax}"><i style="width: ${(vidaE / enemigo.vidaMax) * 100}%"></i></div></div>
           </div>
-          <div class="tu-vida"><span class="etq">Tu vida</span><div class="corazones">${corazones(S.vida, vidaMax())}</div><span class="nota">Tu golpe quita ${danio()}${conReloj ? '' : ` · 🔥 Racha ${rachaC} de 3`}</span></div>
+          <div class="tu-vida"><span class="etq">Tu vida · ${Math.max(0,S.vida)} / ${vidaMax()}</span><div class="corazones">${corazones(S.vida, vidaMax())}</div><span class="nota">Tu golpe quita ${danio()}${conReloj ? '' : ` · 🔥 Racha ${rachaC} de 3`}</span></div>
         </div>
+        ${fase!=='pregunta' && revision ? `<details class="rumbo"><summary>Revisar el último golpe</summary>${revision}</details>`:''}
         ${cuerpo}`, 'combate');
       document.querySelectorAll('.alt').forEach((b) => b.addEventListener('click', () => { elegida = Number(b.dataset.i); pintar(); }));
       const on = (id, f) => { const el = $(id); if (el) el.addEventListener('click', f); };
@@ -7390,6 +7458,7 @@
     const atacar = () => {
       if (elegida === null || fase !== 'pregunta') return;
       const ok = elegida === d.correcta;
+      revision = `<p>${mate(d.enunciado)}</p>Tu opción · ${mate(d.opciones[elegida])}<br>Respuesta · ${mate(d.opciones[d.correcta])}<p>${mate(d.explicacion||'')}</p>`;
       registrar(d.tema, ok);
       if (ok) {
         rachaC += 1;
@@ -7691,7 +7760,7 @@
 
   // ---------- Fabricar (en la base) ----------
   function costoHTML(costo) {
-    return Object.entries(costo).map(([r, n]) => `<span class="${total(r) < n ? 'falta' : ''}"><img class="px" src="${ICONO(r)}" alt="">${n} ${nombreRec(r)}</span>`).join('');
+    return Object.entries(costo).map(([r, n]) => `<span class="${total(r) < n ? 'falta' : ''}"><img class="px" src="${ICONO(r)}" alt="">${nombreRec(r)} · ${total(r) < n ? "Tienes "+total(r)+" de "+n : n+" ✓"}</span>`).join('');
   }
   const lugarDe = (o) => (o.lugar === 'ambos' ? ['base', 'pieza'] : [o.lugar]);
   // Mercado relámpago: todo cuesta la mitad (redondeado hacia arriba)
@@ -7800,9 +7869,34 @@
     const bg = $('g-guardar'); if (bg) bg.addEventListener('click', () => { ui.alCerrar = () => escena.quitar(obj); ui.cerrar(); });
     document.querySelectorAll('.obj[data-o]').forEach((b) => b.addEventListener('click', () => {
       const id = b.dataset.o;
-      ui.alCerrar = () => { if (escena.colocar(id)) { S.inventario[id] -= 1; guardar(true); avanzarMision('decorar'); } };
-      ui.cerrar();
+      previsualizar(id,donde);
     }));
+  }
+  function previsualizar(id,donde) {
+    const o=OBJ[id], sc=escena, dirs=['up','right','down','left'];
+    let pos=Math.max(0,dirs.indexOf(sc.dir)),antes=false;
+    function mostrar(){
+      const dir=dirs[pos], prueba=sc.colocar(id,dir,true);
+      const ok=prueba && prueba.valida;
+      const grid=Array.from({length:49},(_,i)=>{
+        const x=Math.floor(sc.jugador.x/TILE)+(i%7)-3, y=Math.floor((sc.jugador.y-4)/TILE)+Math.floor(i/7)-3;
+        const objetivo=!antes && prueba?.celdas?.some(([a,b])=>a===x&&b===y);
+        return `<span style="background:${objetivo?(ok?'#4aaf85':'#c15b54'):sc.ocupado.has(x+','+y)?'#532d32':'#223e39'}">${i===24?['↑','→','↓','←'][pos]:objetivo?(ok?'✓':'×'):sc.ocupado.has(x+','+y)?'·':''}</span>`;
+      }).join('');
+      ui.abrir(`<div class="modal-cab"><div><small>${esc(donde)}</small><h2 id="modal-titulo">${esc(o.nombre)}</h2></div><button class="btn" id="dv-cancelar">Volver</button></div>
+      <div style="text-align:center"><img class="px" width="60" src="${sc.imagenTex(o.tex)}" alt=""><div style="display:grid;grid-template-columns:repeat(7,1fr);gap:2px;max-width:240px;line-height:28px;margin:auto">${grid}</div></div>
+      <p role="status">${antes?'Antes de colocar':ok?'✓ Espacio disponible':'× No hay espacio. Gira o vuelve al mapa para moverte.'}</p>
+      <div class="acciones"><button class="btn" id="dv-antes">${antes?'Vista previa':'Antes'}</button><button class="btn" id="dv-giro" data-foco>Girar posición</button><button class="btn pri" id="dv-ok" ${ok&&!antes?'':'disabled'}>Colocar</button></div>`);
+      $('dv-cancelar').onclick=abrirDecorar;
+      $('dv-antes').onclick=()=>{antes=!antes;mostrar();};
+      $('dv-giro').onclick=()=>{antes=false;pos=(pos+1)%4;mostrar();};
+      $('dv-ok').onclick=()=>{
+        if(sc!==escena||!(S.inventario[id]>0))return ui.cerrar();
+        ui.alCerrar=()=>{if(sc.colocar(id,dir)){S.inventario[id]--;guardar(true);avanzarMision('decorar');toast('Para deshacer, mira el objeto y pulsa R o usa Guardar en Decorar.');}};
+        ui.cerrar();
+      };
+    }
+    mostrar();
   }
 
   // ---------- Portal ----------
@@ -7815,10 +7909,20 @@
   }
   async function cargarContenido() {
     if (!contenido) {
-      try { contenido = await (await fetch('../contenido.json', { cache: 'no-cache' })).json(); } catch (e) { contenido = { cursos: [] }; }
+      try {
+        const res = await fetch('../contenido.json', {cache:'no-cache', signal: AbortSignal.timeout(9000)});
+        if (!res.ok) throw Error();
+        const datos = await res.json();
+        if (!Array.isArray(datos.cursos)) throw Error();
+        contenido = datos;
+      } catch { return []; }
     }
     const c = (contenido.cursos || []).find((x) => x.id === S.curso);
     return c ? c.unidades : [];
+  }
+  function estadoCatalogo(unidades) {
+    if (unidades.length) return '';
+    return '<div class="mensaje pista" role="status">' + (contenido ? 'Aún no hay mundos en este curso.' : 'No pudimos cargar los mundos. Revisa tu conexión.') + ' <button class="btn" id="reintentar-mundos">Reintentar</button></div>';
   }
   async function abrirPortal() {
     if (portalBloqueado()) { sfx('alerta'); return toast(`🔒 El portal está bloqueado hasta que termine «${vivo.def.nombre}».`, 'alerta'); }
@@ -7839,9 +7943,11 @@
       <div class="modal-cab"><div><span class="etq">Portal</span><h2 id="modal-titulo">¿A dónde quieres ir?</h2></div><button type="button" class="btn" id="p-cerrar">Cerrar</button></div>
       ${esDocente() && sesion.modo === 'docente' ? `<button type="button" class="zona zona-docente" id="p-bases"><small>MODO DOCENTE</small><strong>🏕️ Bases de los grupos</strong><span>${visitaDoc ? `Ahora estás en la base del Grupo ${visitaDoc.grupo} · ${esc(cursoNombre(visitaDoc.curso))}. ` : ''}Entra a la base de cualquier grupo de cualquier curso, o vuelve a la tuya.</span></button>` : ''}
       ${enBase ? '' : `<button type="button" class="zona" id="p-base"><small>TU BASE</small><strong>Volver a tu base</strong><span>Lo que llevas en la mochila se guarda en tu cofre y recuperas toda tu vida.</span></button>`}
+      ${estadoCatalogo(unidades)}
       <div class="zonas">${tarjetas}</div>
       ${enBase ? '' : '<p class="nota">En los mundos tu vida no se recupera sola: vuelve a tu base o abre los cofres con corazón. Huir de un enemigo te quita 1 corazón. Si pierdes un combate, vuelves a tu base sin lo que llevabas en la mochila.</p>'}`);
     $('p-cerrar').addEventListener('click', () => ui.cerrar());
+    $('reintentar-mundos')?.addEventListener('click', () => { contenido = null; abrirPortal(); });
     $('p-quinto').addEventListener('click', () => { if (puedeAltar()) { if (escena.zona === 'altar') return; ui.alCerrar = () => viajar('altar', 0); ui.cerrar(); return; } sfx('alerta'); toast(quintoListo() ? '' : `🔒 El 5to Mundo está sellado. Reúne las ${GEMAS_JEFE.length} gemas de los jefes (llevas ${gemasJefeTengo()}). Míralas en Tu avance → Gemas de los jefes.`, 'alerta'); });
     const pbs = $('p-bases'); if (pbs) pbs.addEventListener('click', () => abrirBasesDocente());
     const pb = $('p-base');
@@ -7926,6 +8032,7 @@
     escena.scene.restart({ zona, desde });
   }
 
+
   function morir(enemigo) {
     sfx('derrota');
     const perdido = RECURSOS.map((r) => [r.id, S.mochila[r.id] || 0]).filter(([, n]) => n > 0);
@@ -7951,20 +8058,32 @@
       return `<details ${escena.zona === u.id || (enCasa() && u.id === 'u1') ? 'open' : ''}><summary><strong>Unidad ${u.numero} · ${esc(u.titulo)}</strong> ${mundoAbierto(u) ? '' : '<span class="nota">(cerrada)</span>'}</summary><div class="avance">${filas}</div></details>`;
     }).join('');
     ui.abrir(`
-      <div class="modal-cab"><div><span class="etq">${S.curso === '7basico' ? '7°' : '8°'} básico${S.seccion === 'INV' ? ' · Invitado' : S.seccion ? ' · ' + esc(S.seccion.slice(1)) : ''}</span><h2 id="modal-titulo">Tu avance</h2></div><button type="button" class="btn" id="m-cerrar">Cerrar</button></div>
+      <div class="modal-cab"><div><span class="etq">${S.curso === '7basico' ? '7°' : '8°'} básico${S.seccion === 'INV' ? ' · Invitado' : S.seccion ? ' · ' + esc(S.seccion.slice(1)) : ''}</span><h2 id="modal-titulo">Mi progreso · Colecciones</h2></div><button type="button" class="btn" id="m-cerrar">Cerrar</button></div>
       <div class="pildoras"><span class="pildora">Nivel ${S.nivel}</span><span class="pildora">Enemigos vencidos: ${S.vencidos || 0}</span><span class="pildora">Estás en: ${esc(nombreZona(escena.zona))}</span></div>
+      <div class="acciones"><button class="btn" id="volver-pg">Aprender</button><button class="btn" id="ver-equipo">Personaje</button><button class="btn" id="ver-best">Bestiario</button></div>
+      <details class="rumbo"><summary>Guía del mapa · ${esc(nombreZona(escena.zona))}</summary>
+        <p>${esc($('guia-mapa').textContent)} Anillo turquesa · portal. Rombos · juegos. Triángulos · rivales. Amplía el minimapa para elegir qué mostrar.</p>
+        <p>${esc(escena.objetos.filter(o=>o.tipo==='mj').map(o=>o.nombre).join(' · '))}</p>
+      </details>
+      ${resumenPracticas()}
+      ${notificaciones.length ? `<details class="rumbo"><summary>Últimos avisos</summary>${notificaciones.map(n=>'<p>'+esc(n)+'</p>').join('')}</details>`:''}
       <h3 class="avance-sub">Tus álbumes</h3>
       <div class="albumes-avance"><button type="button" class="btn sec" id="m-album">📖 Álbum de peces</button> <button type="button" class="btn sec" id="m-gemas">💎 Álbum de gemas</button> <button type="button" class="btn sec" id="m-copos">❄️ Álbum de copos</button> <button type="button" class="btn sec" id="m-gjefe">👑 Gemas de los jefes</button></div>
       ${window.Arcade ? Arcade.botonesAlbum() : ''}
       <h3 class="avance-sub">Avance por unidad</h3>
+      ${estadoCatalogo(unidades)}
       <div class="unidades-avance">${bloques}</div>
       <div class="acciones"><span class="nota">${sesion.modo === 'local' ? 'Modo sin conexión: el avance se guarda solo en este navegador.' : 'Tu avance se guarda en el sistema: puedes seguir desde cualquier dispositivo.'}</span>
         <span> <button type="button" class="btn sec" id="m-salir">${esDocente() ? 'Volver al portal docente' : 'Cerrar sesión'}</button></span></div>`);
+    $('ver-best').onclick=abrirBestiario;
     $('m-album').addEventListener('click', () => { ui.cerrar(); abrirAlbum(); });
     $('m-gemas').addEventListener('click', () => { ui.cerrar(); abrirAlbumGemas(); });
     $('m-copos').addEventListener('click', () => { ui.cerrar(); abrirAlbumCopos(); });
     $('m-gjefe').addEventListener('click', () => { ui.cerrar(); abrirAlbumJefes(); });
     $('m-cerrar').addEventListener('click', () => ui.cerrar());
+    $('volver-pg').onclick = ()=>abrirProgreso();
+    $('ver-equipo').onclick = ()=>abrirEquipo();
+    $('reintentar-mundos')?.addEventListener('click', () => { contenido = null; abrirMapa(); });
     $('m-salir').addEventListener('click', async () => {
       guardar(true); await subir();
       if (esDocente()) { volverAlPortal(); return; }
@@ -7989,6 +8108,15 @@
   document.addEventListener('keydown', (e) => {
     if (!S || $('hud').classList.contains('oculto')) return;
     if (ui.abierto) {
+      if (e.key === 'Tab') {
+        const lista = [...$('modal').querySelectorAll('button:not(:disabled),input:not(:disabled),summary,select,textarea,a[href],[tabindex="0"]')].filter(b => b.getClientRects().length && b.tabIndex >= 0);
+        const pos = lista.indexOf(document.activeElement);
+        if (pos < 0 || (e.shiftKey ? pos === 0 : pos === lista.length - 1)) {
+          e.preventDefault(); (e.shiftKey ? lista.at(-1) : lista[0])?.focus();
+        }
+        return;
+      }
+      if ((e.key === 'Enter' || e.key === ' ') && e.target.closest?.('button,summary,a,[role="button"]')) return;
       if (e.key === 'Escape' && !$('modal').classList.contains('combate') && !$('modal').classList.contains('bloqueo')) ui.cerrar();
       else if (ui.teclas) ui.teclas(e);
       return;
@@ -9251,7 +9379,7 @@
     if (!window.Sonido) return;
     const c = Sonido.cfg, b = $('btn-sonido');
     b.textContent = c.on ? (c.musica || c.efectos ? '🔊' : '🔈') : '🔇';
-    b.setAttribute('aria-label', c.on ? 'Sonido activado: abrir ajustes de sonido' : 'Sonido silenciado: abrir ajustes de sonido');
+    b.setAttribute('aria-label', c.on ? 'Sonido activado: sonido y accesibilidad' : 'Sonido silenciado: sonido y accesibilidad');
     b.classList.toggle('apagado', !c.on);
     const p = $('panel-sonido');
     p.querySelector('[data-s="on"]').textContent = c.on ? '🔇 Silenciar todo' : '🔊 Activar sonido';
@@ -9259,6 +9387,20 @@
     p.querySelector('[data-s="efectos"]').setAttribute('aria-checked', String(c.efectos));
     p.querySelector('input').value = Math.round(c.vol * 100);
   }
+  const panelInicio = $('panel-sonido');
+  $('ajustes-inicio').onclick = e => {
+    e.stopPropagation();
+    const mostrar = panelInicio.classList.contains('oculto');
+    if (mostrar) { document.body.append(panelInicio); pintarSonido(); }
+    panelInicio.classList.toggle('oculto', !mostrar);
+    if (mostrar) panelInicio.querySelector('button').focus();
+  };
+  document.addEventListener('keydown',e=>{
+    if(e.key==='Escape' && !panelInicio.classList.contains('oculto')){
+      panelInicio.classList.add('oculto');
+      (panelInicio.parentNode===document.body?$('ajustes-inicio'):$('btn-sonido')).focus();
+    }
+  });
   $('btn-sonido').addEventListener('click', (e) => { e.stopPropagation(); $('panel-sonido').classList.toggle('oculto'); pintarSonido(); });
   $('panel-sonido').addEventListener('click', (e) => {
     e.stopPropagation();
@@ -9350,6 +9492,31 @@
     };
   }
 
+  function abrirBestiario() {
+    const grupos = [
+      ['Bosque',['arbusto','niebla','bicho','arana','raiz']],
+      ['Desierto',['escorpion','remolino','esqueleto','escarabajo','momia']],
+      ['Mina',['murcielago','golem','minero','salamandra','golem_cristal']],
+      ['Glaciar',['lobo_nieve','espiritu','muneco','halcon','golem_hielo']],
+      ['Encuentros',['dorado','ladron']],
+      ['Guardianes',['jefe_u1','jefe_u1b','jefe_u2','jefe_u2b','jefe_u3','jefe_u3b','jefe_u4','jefe_u4b']],
+      ['Altar',['altar_cerbero','altar_vampira','altar_ciclope','altar_segador','altar_golem','altar_hades']]
+    ];
+    const titulos = ['Troll guardián','Rey Jabalí','Rey Lagarto','Faraón','Minotauro','Coloso de Magma','Yeti','Dragón de la Aurora'];
+    const reglas = ['Vigila las tres cabezas','Encadena aciertos para frenar el drenaje','Rompe el escudo antes del golpe','Cuida el tiempo acumulado','Controla el multiplicador de daño','Rompe los sellos del inframundo'];
+    const carta = (id,i) => {
+      const e=ENEMIGOS[id], altar=id.startsWith('altar_');
+      const nombre=e?.nombre || (altar?(i===5?HADES:DIOSES[i]).nombre:id==='ladron'?'Ladrón del cofre':titulos[i]);
+      const dato=e?(e.oculto?'Se esconde':'En movimiento')+' · '+e.vida+' de vida base':altar?reglas[i]:id==='ladron'?'Protege el cofre':(i%2?'Zona secreta':'Jefe del mundo')+' · Gema '+(i+1);
+      const textura=e?(e.retrato||id):id+'_hoja';
+      const img=escena.textures.exists(textura) ? escena.textures.getBase64(textura,e?undefined:18) : '';
+      return `<article><img class="px" width="72" height="72" src="${img}" alt=""><div><b>${esc(nombre)}</b><small>${esc(dato)}</small></div></article>`;
+    };
+    ui.abrir(`<div class="modal-cab"><div><span class="etq">Guía de campo · 36 encuentros</span><h2 id="modal-titulo">Bestiario</h2></div><button class="btn" id="best-fin">Volver</button></div>
+      ${grupos.map(([n,ids],i)=>`<section class="best best-${i}"><h3>${n}</h3><div>${ids.map(carta).join('')}</div></section>`).join('')}`,'ancho');
+    $('best-fin').onclick=abrirMapa;
+  }
+
   class Juego extends Phaser.Scene {
     constructor() { super('juego'); }
     init(data) { this.zona = (data && data.zona) || 'base'; this.desde = data && data.desde; this.carpa = data && data.carpa; this.sala = (data && data.sala) || { tipo: 'mia' }; }
@@ -9381,11 +9548,15 @@
     create() {
       escena = this;
       // «Sin sacudidas»: la cámara no tiembla con golpes ni explosiones (accesibilidad)
-      { const cam = this.cameras.main, sh = cam.shake.bind(cam); cam.shake = (...a) => (document.body.classList.contains('sin-sacudidas') ? cam : sh(...a)); }
+      for (const metodo of ['shake','flash']) {
+        const cam = this.cameras.main, original = cam[metodo].bind(cam);
+        cam[metodo] = (...a) => document.body.classList.contains('sin-sacudidas') ? cam : original(...a);
+      }
       this.crearTexturas();
       this.crearAnimaciones();
       this.obstaculos = this.physics.add.staticGroup();
       this.objetos = [];
+      this.sombraMina=null;
       this.enemigos = [];
       this.lagos = [];
       this.aguas = [];   // rectángulos de agua: los enemigos que caminan no pueden entrar
@@ -9399,6 +9570,7 @@
       if (this.zona === 'base') this.crearBase(); else if (this.zona === 'pieza') this.crearPieza(); else if (this.zona === 'altar') this.crearAltar(); else this.crearMundo(MUNDOS[this.zona]);
       try { this.crearEstacionesMJ(); } catch (e) { /* si falla, el mundo sigue sin minijuegos */ }
       this.crearJugador();
+      Travesia.preparar(this,S,CAMINO,azar,estadoAltar);
       this.physics.world.setBounds(0, 0, this.ancho * TILE, this.alto * TILE);
       this.cameras.main.setBounds(0, 0, this.ancho * TILE, this.alto * TILE);
       this.cameras.main.startFollow(this.jugador, true, 0.15, 0.15);
@@ -10805,15 +10977,16 @@
       else if (this.zona === 'pieza' && this.sala.tipo === 'comun') this.redibujarCompartidos();
     }
     // Colocar o guardar tu carpa (tu casa) en la base compartida
-    ponerCasa(id) {
+    ponerCasa(id,dir=this.dir,prueba=false) {
       if (S.casa) { toast('Ya tienes tu casa en la base. Para moverla, guárdala con R y vuelve a colocarla.', 'alerta'); return false; }
       const o = OBJ[id], [, , w] = o.t, L = this.limites;
       const tjx = Math.floor(this.jugador.x / TILE), tjy = Math.floor((this.jugador.y - 4) / TILE);
-      const tx = this.dir === 'right' ? tjx + w : this.dir === 'left' ? tjx - 1 : tjx + Math.floor((w - 1) / 2);
-      const ty = this.dir === 'up' ? tjy - 1 : this.dir === 'down' ? tjy + 1 : tjy;
+      const tx = dir === 'right' ? tjx + w : dir === 'left' ? tjx - 1 : tjx + Math.floor((w - 1) / 2);
+      const ty = dir === 'up' ? tjy - 1 : dir === 'down' ? tjy + 1 : tjy;
       const celdas = this.celdas(o, tx, ty);
       const malo = celdas.some(([x, y]) => x < L.x0 || x > L.x1 || y < L.y0 + 1 || y > L.y1 || this.ocupado.has(`${x},${y}`))
         || (this.casasDib || []).some((d) => Math.abs(d.obj.cx - tx) < 4 && Math.abs(d.obj.cy - ty) < 3);
+      if(prueba)return {valida:!malo,celdas};
       if (malo) { toast('No hay espacio para tu carpa aquí: busca un lugar despejado, lejos de la plaza, del camino y de otras casas.', 'alerta'); return false; }
       S.casa = { k: id, x: tx, y: ty }; sfx('colocar');
       this.pintarCasas();
@@ -10957,32 +11130,33 @@
       }
       this.objetos.push({ tipo: 'colocado', c, s, z, extra, x: cx, y, activo: true, nombre: o.nombre, carpa: Boolean(o.carpa), piso: Boolean(o.piso), celdas, set });
     }
-    colocar(id) {
+    colocar(id,dir=this.dir,prueba=false) {
       const o = OBJ[id];
       const [, , w, h] = o.t;
       const L = this.limites;
-      if (this.zona === 'base' && o.carpa) return this.ponerCasa(id);
+      if (this.zona === 'base' && o.carpa) return this.ponerCasa(id,dir,prueba);
       if (!this.puedeDecorar()) { toast(`Estás de visita: no puedes cambiar la casa de ${this.sala.nombre}.`, 'alerta'); return false; }
       const comun = this.compartida();
       const lista = comun ? null : (S.pieza = S.pieza || []);
       const tjx = Math.floor(this.jugador.x / TILE), tjy = Math.floor((this.jugador.y - 4) / TILE);
       let tx, ty;
       if (o.pared) {
-        if (this.zona !== 'pieza' || tjy !== L.y0 || this.dir !== 'up') { toast('Esto se cuelga en la pared: párate junto a la pared de arriba y mira hacia ella.', 'alerta'); return false; }
+        if (this.zona !== 'pieza' || tjy !== L.y0 || dir !== 'up') { if(prueba)return {valida:false}; toast('Esto se cuelga en la pared: párate junto a la pared de arriba y mira hacia ella.', 'alerta'); return false; }
         tx = tjx; ty = 2;
         if (tx - w + 1 < L.x0 && tx + w - 1 <= L.x1) tx = L.x0 + w - 1;
       } else {
         const filas = o.piso ? h : (o.pie || 1);
-        tx = this.dir === 'right' ? tjx + w : this.dir === 'left' ? tjx - 1 : tjx + Math.floor((w - 1) / 2);
-        ty = this.dir === 'up' ? tjy - 1 : this.dir === 'down' ? tjy + filas : tjy;
+        tx = dir === 'right' ? tjx + w : dir === 'left' ? tjx - 1 : tjx + Math.floor((w - 1) / 2);
+        ty = dir === 'up' ? tjy - 1 : dir === 'down' ? tjy + filas : tjy;
       }
       const celdas = this.celdas(o, tx, ty), set = this.conjunto(o);
       const fuera = ([x, y]) => x < L.x0 || x > L.x1 || (o.pared ? y < 1 || y > 2 : y < L.y0 || y > L.y1);
       const bloqueada = ([x, y]) => set.has(`${x},${y}`) || (!o.piso && !o.pared && Phaser.Math.Distance.Between(this.jugador.x, this.jugador.y - 6, x * TILE + 16, y * TILE + 16) < 18);
       if (celdas.some(fuera) || celdas.some(bloqueada) || (!o.piso && !o.pared && ty - h + 1 < 1)) {
-        toast(o.pared ? 'No hay espacio en esa parte de la pared. Muévete un poco.' : 'No hay espacio libre justo delante. Muévete a un lugar despejado.', 'alerta');
+        if(prueba)return {valida:false,celdas}; toast(o.pared ? 'No hay espacio en esa parte de la pared. Muévete un poco.' : 'No hay espacio libre justo delante. Muévete a un lugar despejado.', 'alerta');
         return false;
       }
+      if(prueba)return {valida:true,celdas};
       const c = { k: id, x: tx, y: ty }; sfx('colocar');
       if (comun) {
         // carpa común: el objeto queda a tu nombre y se avisa al resto del grupo
@@ -11389,7 +11563,8 @@
       this.suelo(data, 'kenney_cueva');
       for (let y = 3; y < this.alto - 3; y++) this.add.image(CENTRO_X * TILE + 16, y * TILE + 16, 'd_rieles').setScale(2).setDepth(-7);
       // oscuridad de la mina y luz que acompaña al jugador
-      this.add.rectangle(0, 0, this.ancho * TILE, this.alto * TILE, 0x05060f, M.oscuridad).setOrigin(0).setDepth(9500);
+      this.sombraMina = this.add.rectangle(0, 0, this.ancho * TILE, this.alto * TILE, 0x05060f, M.oscuridad).setOrigin(0).setDepth(9500);
+      this.sombraMina.base = M.oscuridad;
       this.luz = this.add.image(0, 0, 'luz').setScale(2.6).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0.3).setDepth(9501);
       this.bordesCueva();
       if (M.abismo) this.decorarFosa();

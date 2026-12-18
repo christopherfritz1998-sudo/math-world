@@ -18,9 +18,11 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Lexend:wght@400;600;700&family=Nunito:wght@400;600;700;800&family=Pixelify+Sans:wght@500;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="juego.css">
+  <link rel="stylesheet" href="aventura.css">
 </head>
 <body>
-  <div id="juego" aria-label="Mundo del juego"></div>
+  <div id="juego" role="region" tabindex="-1" aria-describedby="guia-mapa" aria-label="Mundo del juego"></div>
+  <p class="sr-mw" id="guia-mapa">Usa las flechas para caminar y Espacio para interactuar.</p>
 
   <!-- ===== Ingreso ===== -->
   <section id="ingreso">
@@ -38,6 +40,7 @@
       </div>
 
       <div class="form">
+        <button type="button" id="ajustes-inicio" class="btn mini">⚙ Lectura y accesibilidad</button>
         <div class="pestanas solo-nube" role="tablist">
           <button type="button" role="tab" data-pestana="estudiante" aria-selected="true">Estudiante</button>
           <button type="button" role="tab" data-pestana="invitado" aria-selected="false">Invitado</button>
@@ -175,27 +178,29 @@
     </div>
     <div class="desafio-cuenta oculto" id="desafio-cuenta" aria-hidden="true"><small></small><b></b></div>
     <div class="aviso-jefe oculto" id="aviso-jefe" role="alert"><b>¡El jefe ha aparecido!</b><span>Búscalo y derrótalo</span><small></small></div>
-    <button type="button" class="btn-sonido apagado" id="btn-sonido" aria-label="Ajustes de sonido">🔇</button>
-    <div class="panel-sonido oculto" id="panel-sonido" role="dialog" aria-label="Sonido">
+    <button type="button" class="btn-sonido apagado" id="btn-sonido" aria-label="Sonido y accesibilidad">🔇</button>
+    <div class="panel-sonido oculto" id="panel-sonido" role="dialog" aria-label="Sonido y accesibilidad">
       <button type="button" class="btn pri" data-s="on">🔊 Activar sonido</button>
       <button type="button" class="fila-son" data-s="musica" role="switch" aria-checked="true"><span>🎵 Música</span><i></i></button>
       <button type="button" class="fila-son" data-s="efectos" role="switch" aria-checked="true"><span>💥 Efectos</span><i></i></button>
-      <button type="button" class="fila-son" id="son-voz" role="switch" aria-checked="false"><span>🗣️ Leer preguntas</span><i></i></button>
+
       <small class="son-sep">Accesibilidad</small>
       <button type="button" class="fila-son" id="op-texto" role="switch" aria-checked="false"><span>🔠 Texto grande</span><i></i></button>
       <button type="button" class="fila-son" id="op-dalto" role="switch" aria-checked="false"><span>🎨 Colores para daltonismo</span><i></i></button>
       <button type="button" class="fila-son" id="op-contraste" role="switch" aria-checked="false"><span>◐ Alto contraste</span><i></i></button>
       <button type="button" class="fila-son" id="op-lectura" role="switch" aria-checked="false"><span>📖 Letra de lectura fácil</span><i></i></button>
       <button type="button" class="fila-son" id="op-liviano" role="switch" aria-checked="false"><span>🐢 Modo liviano</span><i></i></button>
-      <button type="button" class="fila-son" id="op-voz" role="switch" aria-checked="false"><span>🗣️ Leer preguntas en voz alta</span><i></i></button>
-      <button type="button" class="fila-son" id="op-quieto" role="switch" aria-checked="false"><span>🫨 Sin sacudidas de pantalla</span><i></i></button>
+      <button type="button" class="fila-son" id="son-voz" role="switch" aria-checked="false"><span>🗣️ Leer preguntas en voz alta</span><i></i></button>
+      <button type="button" class="fila-son" id="op-quieto" role="switch" aria-checked="false"><span>🫨 Reducir movimiento y destellos</span><i></i></button>
+      <button type="button" class="fila-son" id="op-luz" role="switch" aria-checked="false"><span>🔆 Más luz en la mina</span><i></i></button>
       <label class="vol"><span>Volumen</span><input type="range" min="5" max="100" value="60" aria-label="Volumen"></label>
       <small>En la sala de clases, usa audífonos.</small>
     </div>
-    <div class="minimapa oculto" id="minimapa" role="img" aria-label="Minimapa del mundo" title="Minimapa (clic para agrandar)">
-      <canvas id="mm-cv" width="200" height="140"></canvas>
+    <div class="minimapa oculto" id="minimapa" role="group" aria-label="Minimapa del mundo" title="Minimapa (clic para agrandar)">
+      <canvas role="button" tabindex="0" aria-label="Ampliar minimapa" aria-expanded="false" id="mm-cv" width="200" height="140"></canvas>
       <div class="mm-pie"><span id="mm-zona"></span><span id="mm-alerta" class="oculto"></span></div>
       <div class="mm-leyenda" id="mm-leyenda" aria-hidden="true"></div>
+      <div class="mm-filtros"><label><input type="checkbox" id="mm-rec"> Recursos</label><label><input type="checkbox" checked id="mm-mj"> ◆ Juegos</label><label><input type="checkbox" checked id="mm-enem"> ▲ Rivales</label></div>
     </div>
     <div class="btns-redondos">
       <button type="button" class="btn-red" id="btn-chat" aria-label="Chat con emoticones y frases (tecla T)" aria-expanded="false" title="Chat (T)">💬</button>
@@ -214,7 +219,7 @@
       <button type="button" class="btn-hud" id="btn-equipo"><img class="px" src="assets/iconos/espada.png" alt="">Equipo <kbd>Q</kbd></button>
       <button type="button" class="btn-hud" id="btn-misiones"><img class="px" src="assets/iconos/monedas.png" alt="">Misiones <kbd>N</kbd></button>
       <button type="button" class="btn-hud" id="btn-logros"><img class="px" src="assets/iconos/trofeo.png" alt="">Logros <kbd>L</kbd></button>
-      <button type="button" class="btn-hud" id="btn-mapa"><img class="px" src="assets/iconos/cristal.png" alt="">Avance <kbd>M</kbd></button>
+      <button type="button" class="btn-hud" id="btn-mapa"><img class="px" src="assets/iconos/cristal.png" alt="">Colecciones <kbd>M</kbd></button>
       <button type="button" class="btn-hud" id="btn-progreso"><img class="px" src="assets/iconos/gema.png" alt="">Progreso <kbd>P</kbd></button>
     </div>
   </div>
@@ -244,6 +249,9 @@
   <script src="desafios.js"></script>
   <script src="guerra.js"></script>
   <script src="sonido.js"></script>
+  <script src="mascotas.js"></script>
+  <script src="insignias.js"></script>
+  <script src="travesia.js"></script>
   <script src="datos.js"></script>
   <script src="cinematicas.js"></script>
   <script src="juego.js"></script>
