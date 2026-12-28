@@ -899,7 +899,7 @@ body.movil .pv-acciones kbd, body.movil .mj-controles kbd { display: none; }
 @keyframes ing-cruza { from { transform: translateX(-160px); } to { transform: translateX(calc(100vw + 40px)); } }
 .ing-sprite { display: block; width: 84px; height: 84px; background-repeat: no-repeat; background-size: 756px 336px; image-rendering: pixelated; animation: ing-camina .85s steps(8) infinite; }
 @keyframes ing-camina { from { background-position: -84px -252px; } to { background-position: -756px -252px; } }
-.ing-masc { display: block; width: 42px; height: 42px; margin-right: -18px; background: url("assets/mascotas.png") 0 calc(var(--fila) * -42px) / 84px 420px no-repeat; image-rendering: pixelated; animation: ing-masc .5s steps(2) infinite; }
+.ing-masc { display: block; width: 42px; height: 42px; margin-right: -18px; background: url("assets/mascotas.png") 0 calc(var(--fila) * -42px) / 84px calc(var(--filas,11) * 42px) no-repeat; image-rendering: pixelated; animation: ing-masc .5s steps(2) infinite; }
 @keyframes ing-masc { to { background-position: -84px calc(var(--fila) * -42px); } }
 /* título y textos */
 .ing-titulo { color: var(--amber2, #ffd27a); text-shadow: 0 6px 0 #6a3d0c, 0 12px 30px rgba(0,0,0,.55); }

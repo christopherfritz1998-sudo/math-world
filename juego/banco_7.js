@@ -6,6 +6,11 @@
   const P = global.Preguntas;
   const { rnd, pick, gcd, shuffle, num, par, frac, fracTxt, cerca, desafio, redondear } = P.h;
   const D = (en, corr, distr, relleno, pista, expl) => desafio('', '', en, corr, distr, relleno, pista, expl);
+  const porFormato = (modalidad, ...args) => {
+    const d = D(...args);
+    if (d) d.modalidad = modalidad;
+    return d;
+  };
   // Pregunta conceptual: la correcta y 3 distractores elegidos al azar de una lista
   const C = (en, corr, falsas, pista, expl) => D(en, corr, shuffle([...falsas]).slice(0, 3), null, pista, expl);
   const ftxt = (n, d) => fracTxt(frac(n, d));
@@ -223,19 +228,19 @@
       const k = pick(dif === 1 ? [2, 3, 4, 5] : [4, 6, 8, 9, 10, 12]);
       const p = [2, 3, 5].find((q) => k % q === 0 && q < k);
       const parcial = p ? `${(n * k) / p}/${(d * k) / p}` : `${n + 1}/${d + 1}`;
-      return D(`Simplifica hasta obtener una fracción irreducible: ${n * k}/${d * k}`, `${n}/${d}`, [parcial, `${d}/${n}`, `${n}/${d + 1}`], null,
+      return porFormato('irreducible', `Simplifica hasta obtener una fracción irreducible: ${n * k}/${d * k}`, `${n}/${d}`, [parcial, `${d}/${n}`, `${n}/${d + 1}`], null,
         `Divide numerador y denominador por su máximo común divisor (${k}).`, `${n * k} : ${k} = ${n} y ${d * k} : ${k} = ${d}; la fracción irreducible es ${n}/${d}.`);
     },
     () => {
       const d = rnd(3, 10), n = rnd(1, d - 1); if (gcd(n, d) !== 1) return null;
       const k = rnd(2, 6);
-      return D(`¿Cuál de estas fracciones es equivalente a ${n}/${d}?`, `${n * k}/${d * k}`, [`${n + k}/${d + k}`, `${n * k}/${d + k}`, `${d * k}/${n * k}`], null,
+      return porFormato('seleccion', `¿Cuál de estas fracciones es equivalente a ${n}/${d}?`, `${n * k}/${d * k}`, [`${n + k}/${d + k}`, `${n * k}/${d + k}`, `${d * k}/${n * k}`], null,
         'Dos fracciones son equivalentes si se obtiene una de la otra multiplicando (o dividiendo) numerador y denominador por el mismo número.', `${n}/${d} = ${n} · ${k} / ${d} · ${k} = ${n * k}/${d * k}.`);
     },
     () => {
       const d = rnd(5, 15), n = rnd(2, d - 1); if (gcd(n, d) !== 1) return null;
       const malas = []; while (malas.length < 3) { const dd = rnd(4, 20), k = pick([2, 3, 5]), nn = k * rnd(1, 6), den = k * rnd(2, 7); if (nn < den && !malas.includes(`${nn}/${den}`)) malas.push(`${nn}/${den}`); void dd; }
-      return D('¿Cuál de estas fracciones es IRREDUCIBLE (no se puede simplificar)?', `${n}/${d}`, malas, null,
+      return porFormato('seleccion', '¿Cuál de estas fracciones es IRREDUCIBLE (no se puede simplificar)?', `${n}/${d}`, malas, null,
         'Una fracción es irreducible si numerador y denominador no tienen divisores comunes (además del 1).', `${n} y ${d} no tienen divisores comunes, así que ${n}/${d} es irreducible.`);
     },
     () => {
@@ -252,7 +257,7 @@
     () => {
       // la parte se arma como múltiplo de un divisor del total, así siempre se puede simplificar
       const tot = pick([12, 18, 20, 24, 30, 36, 40, 48]), g = pick([2, 3, 4, 6].filter((x) => tot % x === 0)), parte = g * rnd(1, tot / g - 1), r = ftxt(parte, tot);
-      return D(`De ${tot} hongos recolectados, ${parte} son comestibles. ¿Qué fracción irreducible de los hongos es comestible?`, r, [`${parte}/${tot}`, ftxt(tot - parte, tot), ftxt(tot, parte)], (k) => ftxt(parte + k, tot),
+      return porFormato('irreducible', `De ${tot} hongos recolectados, ${parte} son comestibles. ¿Qué fracción irreducible de los hongos es comestible?`, r, [`${parte}/${tot}`, ftxt(tot - parte, tot), ftxt(tot, parte)], (k) => ftxt(parte + k, tot),
         `Escribe ${parte}/${tot} y simplifica.`, `${parte}/${tot} = ${r} (dividiendo por ${gcd(parte, tot)}).`);
     },
   ];

@@ -1,7 +1,7 @@
 // Math World · guarda en el celular las imágenes, sonidos y el motor del juego para que abra rápido
 // la segunda vez (aunque la señal del colegio sea mala). El código y las páginas siempre se piden
 // primero a internet, así cada actualización llega de inmediato; la copia guardada solo se usa sin conexión.
-const CACHE = 'mw-v1';
+const CACHE = 'mw-v2';
 
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (e) => {

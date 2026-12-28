@@ -79,7 +79,7 @@ button { font: inherit; color: inherit; }
 .sprite.camina { animation: caminar .85s steps(8) infinite; }
 .desfile .sprite { --fy: -288px; }
 @keyframes caminar { from { background-position: -96px var(--fy, -192px); } to { background-position: -864px var(--fy, -192px); } }
-.masc { display: block; width: 48px; height: 48px; background: url("juego/assets/mascotas.png") 0 calc(var(--fila) * -48px) / 96px 480px no-repeat; image-rendering: pixelated; animation: masc .5s steps(2) infinite; }
+.masc { display: block; width: 48px; height: 48px; background: url("juego/assets/mascotas.png") 0 calc(var(--fila) * -48px) / 96px calc(48px * var(--filas,11)) no-repeat; image-rendering: pixelated; animation: masc .5s steps(2) infinite; }
 @keyframes masc { to { background-position: -96px calc(var(--fila) * -48px); } }
 
 /* ------------------------------------------------------------ secciones */
@@ -299,3 +299,52 @@ a.unidad:hover { transform: translateY(-5px); border-color: var(--teal); }
   .mundo.final { height: 360px; }
   .mundo.final .mundo-detalle ul { columns: 1; }
 }
+
+/* Portada y galería de expediciones */
+#desfile {display:flex;align-items:flex-end;justify-content:space-evenly;height:90px;bottom:24px}
+#desfile .caminante {position:relative;inset:auto;animation:none;flex:none;align-items:end}
+#desfile .sprite {--fy:-192px}
+#desfile .masc {margin:0 -12px 0 0}
+#desfile .caminante:nth-child(n+9){display:none}
+#hero .hero-body {padding-bottom:100px}
+#hero .demo-link {background:none;color:#ffe4a5;border:0;font:inherit;font-weight:800;min-height:44px;cursor:pointer;text-decoration:underline;text-underline-offset:4px}
+#hero .letras span {animation:none;opacity:1;transform:none}
+.niveles,.gal-controles,#ops-demo {display:flex;justify-content:center;gap:10px;align-items:center;margin:14px 0;flex-wrap:wrap}
+.niveles button[aria-pressed=false] {background:#213841;color:#fff;box-shadow:none}
+#carrusel,.diapo figcaption {background:#10282e}
+#carrusel {touch-action:pan-y}
+#carrusel .diapo {aspect-ratio:auto; min-width:0}
+#carrusel .diapo img {display:block;aspect-ratio:16/9;height:auto;object-fit:contain;background:#071719;transform:none;transition:none;pointer-events:auto;cursor:zoom-in}
+#carrusel figcaption {position:static;padding:14px 20px 0;text-align:center;color:#fff;opacity:1;transform:none}
+#carrusel .car-btn {display:grid;place-content:center;position:static;transform:none;height:44px;width:44px;line-height:1}
+.gal-controles {padding-inline:6px;gap:8px}
+#car-puntos {font-variant-numeric:tabular-nums;color:white;font-weight:800;min-width:56px;text-align:center}
+.gal-extra {font:inherit;font-size:14px;min-height:44px;cursor:pointer;font-weight:800;border:1px solid #ffffff50;border-radius:12px;padding:6px 12px;background:#26454a;color:#fff}
+dialog {color:#fbf5db;background:#122a30;border:2px solid #638f80;border-radius:22px;max-width:94vw;margin:auto;padding:20px;box-shadow:0 20px 60px #0008}
+dialog::backdrop {background:#091621ee}
+dialog form {text-align:right;margin-bottom:8px}
+#visor img {max-height:73dvh;max-width:100%;display:block}
+#reto {width:540px;text-align:center;line-height:1.5}
+#reto small {color:#ffdf90;font-weight:800}
+#pasos-demo {display:grid;grid-template-columns:repeat(9,1fr);gap:3px;margin-block:24px;background:#1a525e;padding:16px 4px;border-radius:14px}
+#pasos-demo span {background:#8d5334;padding:8px 0;border-bottom:4px solid #4a291e;border-radius:6px;font-weight:800}
+#pasos-demo .salida {background:#ffdb78;color:#372213}
+#pasos-demo .avance {background:#97ecc7;color:#153229}
+#resp-demo {min-height:78px}
+@media(max-width:1130px){#desfile .caminante:nth-child(n+7){display:none}}
+@media(max-width:850px){#desfile .caminante:nth-child(n+5){display:none}}
+@media(max-width:560px){
+ #desfile .caminante:nth-child(n+4){display:none}
+ #desfile .caminante {width:30vw;transform:scale(.78);justify-content:center}
+ #carrusel .gal-controles {display:grid;grid-template-columns:44px 76px 44px;gap:6px 8px}
+ #carrusel .gal-extra {grid-column:span 1;min-width:88px;justify-self:start;padding:0 6px;font-size:13px}
+ #carrusel #girar {grid-column:3;justify-self:end}
+ #hero .hero-body {padding-bottom:90px}
+ #hero .lead {font-size:16px}
+}
+
+#elenco .pj {background:linear-gradient(160deg,#203e3b,#102222);isolation:isolate}
+#elenco .pj .sprite {background-color:transparent;filter:drop-shadow(0 4px #0b152a66)}
+#elenco .pj:before {content:"";position:absolute;z-index:-1;inset:12px 6px 32px;border-radius:50%;background:radial-gradient(#42a68c4d,transparent 70%)}
+#elenco .insignia-pj {position:absolute;bottom:9px;right:6px;image-rendering:pixelated;width:20px;height:20px}
+#elenco .pj small {padding:0 14px}

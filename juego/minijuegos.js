@@ -28,9 +28,9 @@
 
   // ---------- Catálogo ----------
   const MJ = {
-    puente: { zona: 'u1', ico: '🪵', nombre: 'Puente de troncos', tema: ['enteros', 'racionalesq'], rondas: 3,
+    puente: { zona: 'u1', ico: '🪵', nombre: 'Puente de troncos', tema: [null, 'racionalesq'], rondas: 3,
       desc: ['Cruza el río pisando los troncos en orden. Hay enteros, fracciones y decimales.', 'Cruza el río pisando los troncos en orden. Hay números racionales: fracciones, decimales y negativos.'] },
-    frutos: { zona: 'u1', ico: '⚖️', nombre: 'Balanza de frutos', tema: ['fracciones', 'potencias'], rondas: 3,
+    frutos: { zona: 'u1', ico: '⚖️', nombre: 'Balanza de frutos', tema: [null, 'potencias'], rondas: 3,
       desc: ['Equilibra la balanza eligiendo canastos cuyo peso sume exactamente lo pedido (fracciones y decimales).', 'Equilibra la balanza eligiendo canastos cuyo peso sume exactamente lo pedido: cada canasto pesa una potencia.'] },
     caravana: { zona: 'u2', ico: '🐫', nombre: 'Balanza de la caravana', tema: ['ecuaciones7', 'ecuaciones8'], rondas: 3,
       desc: ['Descubre cuánto pesa cada caja «x»: quita lo mismo de ambos lados hasta dejar una caja sola.', 'Descubre cuánto pesa cada caja «x»: hay cajas en ambos lados. Quita lo mismo de cada lado y divide hasta dejar una caja sola.'] },
@@ -46,11 +46,28 @@
       desc: ['En cada bifurcación elige el camino con mayor probabilidad de seguir adelante.', 'En cada bifurcación elige el camino con mayor probabilidad: hay dos dados, monedas y urnas.'] },
     meteo: { zona: 'u4', ico: '🌡️', nombre: 'Estación meteorológica', tema: ['tendencia', 'posicion'], rondas: 4,
       desc: ['Calibra el termómetro con la media, la mediana, la moda o el rango de las temperaturas.', 'Calibra el termómetro con los cuartiles y el rango intercuartil de las temperaturas.'] },
-    mercado: { zona: 'base', ico: '🏪', nombre: 'Mercado de la base', tema: ['porcentajes', 'racionales'], rondas: 4,
+    mercado: { zona: 'base', ico: '🏪', nombre: 'Mercado de la base', tema: ['porcentajes', null], rondas: 4,
       desc: ['Compra al precio justo: calcula descuentos y porcentajes.', 'Compra al precio justo: aumentos y descuentos sucesivos y porcentajes de porcentajes.'] },
     cerradura: { zona: 'base', ico: '🔐', nombre: 'Cerradura del grupo', tema: [], rondas: 0, desc: ['', ''] },
   };
   const temaDe = (def) => def.tema[es8() ? 1 : 0] || null;
+
+  // Las prácticas fuera del banco se informan sin fabricar dominio de otro tema.
+  const habilidades = {
+    puente:'Orden de racionales', frutos:'Suma de fracciones y decimales',
+    trineo:'Comparación de probabilidades', mercado:'Cambios porcentuales'
+  };
+  function registrarRonda(ok) {
+    const S = J().S(), t = temaDe(P.def), id = P.id;
+    const etiqueta = id === 'meteo' ? ({media:'Media', mediana:'Mediana', moda:'Moda', rango:'Rango', q1:'Primer cuartil', q2:'Segundo cuartil', q3:'Tercer cuartil',ric:'Rango intercuartil'})[P.r.que]
+      : (id === 'frutos' && es8()) ? 'Suma de potencias' : habilidades[id] || P.def.nombre;
+    const tabla = S.practicasMJ ||= {};
+    const h = tabla[etiqueta] ||= { intentos:0, inicial:0, corregido:0, errores:0 };
+    h.intentos++;
+    if (!ok) h.errores++; else if (P.ronErr) { h.corregido++; P.corregidas++; } else h.inicial++;
+    if (t) J().registrar(t, ok); else if (ok) J().fichaPorAcierto();
+    J().guardar();
+  }
 
   // ---------- Piezas visuales comunes (cabecera, escena por mundo, confeti) ----------
   const ZFX = { u1: ['🍃', '🌿', '🍂', '✨'], u2: ['✨', '🌟', '☀️', '🌵'], u3: ['💎', '✨', '🔹', '🔸'], u4: ['❄️', '✨', '❄️', '🌟'], base: ['⭐', '✨', '🪙', '🎉'] };
@@ -73,11 +90,11 @@
       <div class="mjx-portada"><div class="mjx-portada-ico" aria-hidden="true">${def.ico}</div>
         <p class="enunciado">${E(def.desc[es8() ? 1 : 0])}</p>
         <ul class="mjx-fichas"><li><b>🎯 ${def.rondas}</b> rondas</li><li><b>❤️ 3</b> corazones</li><li><b>🎁 ${veces >= MJ_PREMIO_MENOR ? 'Sin premio' : veces >= MJ_PREMIO_COMPLETO ? 'Premio menor' : `${veces} de ${MJ_PREMIO_COMPLETO}`}</b> ${veces >= MJ_PREMIO_COMPLETO ? 'por hoy' : 'partidas de hoy'}</li></ul>
-        <p class="nota">Cada error quita un corazón. ${textoPremioDia(veces)}</p></div>
+        <p class="nota">Cada error quita un corazón. Solo ganas experiencia al resolver rondas y tres estrellas si nunca fallas. Cada ${J().ACIERTOS_FICHA} aciertos ganas una ficha si hay espacio. ${textoPremioDia(veces)}</p></div>
       <div class="acciones"><button type="button" class="btn" id="mj-no">Ahora no</button><button type="button" class="btn pri mjx-jugar" id="mj-si" data-foco>▶ ¡Jugar!</button></div>`, clase(id, 'mjx-inicio'));
     J().$('mj-no').addEventListener('click', () => J().ui.cerrar());
     J().$('mj-si').addEventListener('click', () => empezar(id));
-    J().ui.teclas = (e) => { if (e.key === 'Enter') { e.preventDefault(); empezar(id); } };
+
   }
   // Premio por día: las 3 primeras partidas de cada minijuego dan premio completo, las 2 siguientes un cuarto
   // y desde la 6.ª es práctica libre. Además, todos los minijuegos juntos dan como máximo MJ_XP_DIA de experiencia al día.
@@ -95,7 +112,7 @@
     return S.mjDia;
   }
   function empezar(id) {
-    P = { id, def: MJ[id], g: JUEGOS[id], ronda: 0, vidas: 3, buenas: 0, msg: '', r: null, ronErr: false, hist: [], fx: '', t0: Date.now(), tr: 0 };
+    P = { id, def: MJ[id], g: JUEGOS[id], ronda: 0, vidas: 3, buenas: 0, corregidas: 0, msg: '', r: null, ronErr: false, hist: [], fx: '', t0: Date.now(), tr: 0 };
     P.r = P.g.generar(P.ronda);
     pintar();
   }
@@ -105,7 +122,7 @@
     error(txt) {
       if (!P) return;
       J().sfx('error'); P.vidas -= 1; P.ronErr = true; P.fx = 'mal';
-      if (temaDe(P.def)) J().registrar(temaDe(P.def), false);
+      registrarRonda(false);
       P.msg = `<div class="mensaje mal" role="status">${txt}</div>`;
       if (P.vidas <= 0) return terminar(false);
       pintar();
@@ -114,9 +131,9 @@
     ronda(ok, txt) {
       if (!P) return;
       J().sfx(ok ? 'acierto' : 'error');
-      if (temaDe(P.def) && (ok || !P.ronErr)) J().registrar(temaDe(P.def), ok);
+      registrarRonda(ok);
       if (ok) P.buenas += 1; else P.vidas -= 1;
-      P.hist.push(ok); P.fx = ok ? 'bien' : 'mal';
+      P.hist.push(ok && !P.ronErr); P.fx = ok ? 'bien' : 'mal';
       P.msg = `<div class="mensaje ${ok ? 'bien' : 'mal'}" role="status">${txt}</div>`;
       P.ronda += 1; P.ronErr = false;
       if (P.vidas <= 0 || P.ronda >= P.def.rondas) return terminar(P.vidas > 0);
@@ -127,8 +144,13 @@
   function pintar() {
     if (!P) return;
     const { def, g, r } = P;
+    const prev = document.activeElement;
+    const mismo = P.ultima === r;
+    const atributo = ['op','i','c'].find(k=>prev?.dataset?.[k] != null);
+    const valor = atributo && prev.dataset[atributo];
+    P.ultima = r;
     const v = g.vista(r), fx = P.fx; P.fx = '';
-    const puntos = Array.from({ length: def.rondas }, (_, i) => (i < P.hist.length ? `<li class="${P.hist[i] ? 'ok' : 'no'}">${P.hist[i] ? '✓' : '✕'}</li>` : `<li class="${i === P.ronda ? 'ahora' : ''}">${i + 1}</li>`)).join('');
+    const puntos = Array.from({ length: def.rondas }, (_, i) => (i < P.hist.length ? `<li class="${P.hist[i] ? 'ok' : 'no'}">${P.hist[i] ? '✓' : '↺'}</li>` : `<li class="${i === P.ronda ? 'ahora' : ''}">${i + 1}</li>`)).join('');
     const vidas = Array.from({ length: 3 }, (_, i) => `<i class="${i < P.vidas ? '' : 'perdido'}${fx === 'mal' && i === P.vidas ? ' rompe' : ''}">${i < P.vidas ? '❤️' : '🖤'}</i>`).join('');
     const estado = `<div class="mjx-estado"><ol class="mjx-rondas" aria-label="Ronda ${P.ronda + 1} de ${def.rondas}">${puntos}</ol><span class="mjx-vidas" role="img" aria-label="${P.vidas} corazones">${vidas}</span></div>`;
     J().ui.abrir(`${cab(def, `${E(def.nombre)} · ronda ${P.ronda + 1} de ${def.rondas}`, v.titulo, estado)}
@@ -136,7 +158,7 @@
       ${v.instr ? `<p class="nota mj-instr"><span aria-hidden="true">💡</span><span>${v.instr}</span></p>` : ''}
       <div class="mj-area" id="mj-area">${v.cuerpo}</div>
       <div class="acciones"><button type="button" class="btn" id="mj-salir">Salir</button><div class="mj-botones">${v.botones || ''}</div></div>
-      ${fx === 'bien' ? confeti(14, def.zona) : ''}`, clase(P.id, fx ? `fx-${fx}` : ''), () => { /* al cerrar no se pierde nada */ });
+      ${fx === 'bien' ? confeti(14, def.zona) : ''}`, clase(P.id, fx ? `fx-${fx}` : ''), () => { P = null; });
     P.msg = '';
     P.tr = Date.now();
     // el foco va al título, no a una respuesta: así mantener Intro apretado no responde solo
@@ -144,6 +166,12 @@
     J().$('mj-salir').addEventListener('click', () => { P = null; J().ui.cerrar(); });
     J().ui.teclas = null;
     g.conectar(r, api, J().$('mj-area'));
+    if (mismo && atributo) {
+      const control = [...document.querySelectorAll('#modal [data-' + atributo + ']')].find(b=>b.dataset[atributo]===valor);
+      if (control && !control.disabled) control.focus({preventScroll:true});
+      else areaSiguiente();
+    }
+    function areaSiguiente(){ J().$('mj-area').querySelector('button:not(:disabled)')?.focus(); }
   }
   function terminar(completo) {
     const p = P; P = null; if (!p) return;
@@ -151,22 +179,23 @@
     const S = J().S();
     S.mjJugados = Array.from(new Set([...(S.mjJugados || []), p.id]));
     // partida demasiado rápida (respuestas a ciegas o Intro apretado): cuenta como jugada, pero sin premio
-    const apurada = Date.now() - p.t0 < MJ_MS_RONDA * p.hist.length;
-    const mult = apurada || veces >= MJ_PREMIO_MENOR ? 0 : veces >= MJ_PREMIO_COMPLETO ? 0.25 : 1, perfecto = completo && p.buenas === p.def.rondas;
-    let xp = Math.round((12 + 10 * p.buenas + (perfecto ? 20 : 0)) * mult);
+    const apurada = p.buenas > 0 && Date.now() - p.t0 < MJ_MS_RONDA * p.hist.length;
+    const mult = apurada || veces >= MJ_PREMIO_MENOR ? 0 : veces >= MJ_PREMIO_COMPLETO ? 0.25 : 1, perfecto = p.vidas === 3 && completo && p.buenas === p.def.rondas;
+    let xp = Math.round(((p.buenas ? 12 : 0) + 10 * p.buenas + (perfecto ? 20 : 0)) * mult);
     xp = Math.max(0, Math.min(xp, MJ_XP_DIA - (D.xp || 0))); D.xp = (D.xp || 0) + xp;
     const rec = p.buenas && mult > 0 ? J().paquete(Math.max(1, Math.round((2 + 2 * p.buenas) * mult)), 2, true) : {};
     const txt = xp || Object.keys(rec).length ? J().darPremio(rec, xp) : '';
-    const motivo = apurada ? '⚡ Respondiste demasiado rápido: para ganar premio hay que pensar cada ronda.'
+    const motivo = !p.buenas ? 'Necesitas resolver al menos una ronda para ganar experiencia.' : apurada ? '⚡ Respondiste demasiado rápido: para ganar premio hay que pensar cada ronda.'
       : mult === 0 ? 'Práctica libre: hoy ya ganaste el premio de este minijuego. Vuelve mañana.'
       : (D.xp || 0) >= MJ_XP_DIA ? `Llegaste al máximo de experiencia de minijuegos por hoy (${MJ_XP_DIA}).` : mult < 1 ? 'Premio reducido: ya jugaste varias veces hoy.' : '';
     if (J().avanzar) J().avanzar('minijuego'); else J().contar('minijuego'); J().contar(`mj_${p.id}`); if (perfecto) J().contar('mj_perfecto');
     J().sfx(perfecto ? 'logro' : p.buenas ? 'acierto' : 'error');
     if (perfecto && J().escena()) J().escena().celebrar();
     const est = perfecto ? 3 : completo ? 2 : p.buenas ? 1 : 0;
-    J().ui.abrir(`${cab(p.def, E(p.def.nombre), perfecto ? '¡Perfecto!' : completo ? '¡Lo lograste!' : 'Se acabaron los corazones')}
+    J().ui.abrir(`${cab(p.def, E(p.def.nombre), perfecto ? '¡Perfecto!' : completo ? (p.corregidas ? '¡Lo corregiste!' : '¡Lo lograste!') : 'Se acabaron los corazones')}
       <div class="mjx-final"><div class="mjx-estrellas" role="img" aria-label="${est} de 3 estrellas">${[0, 1, 2].map((i) => `<i class="${i < est ? 'on' : ''}" style="--i:${i}">★</i>`).join('')}</div>
         ${p.msg}
+        <p class="nota">Al primer intento · ${p.buenas-p.corregidas}　Con corrección · ${p.corregidas}　Errores · ${3-p.vidas}</p>
         <p class="enunciado">Rondas superadas: <b>${p.buenas} de ${p.def.rondas}</b></p>
         <ul class="mjx-fichas premio">${txt ? `<li><b>🎁</b> ${E(txt)}</li>` : ''}<li><b>⭐ ${xp}</b> de experiencia</li></ul>
         ${motivo ? `<p class="nota">${motivo}</p>` : ''}</div>
@@ -212,6 +241,10 @@
           const pos = r.orden.indexOf(x), pis = pos < r.sig;
           return `<button type="button" class="mj-tronco ${pis ? 'pisado' : ''} ${pis && pos === r.sig - 1 ? 'aqui' : ''} ${r.mal === i ? 'falla' : ''}" style="--i:${i}" data-i="${i}" ${pis ? 'disabled' : ''}><span class="mj-tv">${M(x.t)}</span>${pis ? `<small>${pos + 1}°</small>` : ''}</button>`;
         }).join('')}</div><span class="mj-orilla der" aria-hidden="true">🏁</span></div>
+          <div class="mj-recta" role="img" aria-label="Recta numérica. Valores ubicados de izquierda a derecha: ${r.orden.slice(0,r.sig).sort((a,b)=>a.v-b.v).map(x=>x.t).join(', ') || 'ninguno'}">
+            ${r.orden.slice(0,r.sig).map(x=>`<i title="${x.t}" style="left:${(x.v+16)*100/32}%"></i>`).join('')}
+            <span>−16</span><span>−8</span><span>0</span><span>8</span><span>16</span>
+          </div>
         <p class="mj-camino"><span>Camino</span>${r.orden.slice(0, r.sig).map((x) => `<b>${M(x.t)}</b>`).join('<i>→</i>') || '<i>pisa el primer tronco…</i>'}</p>` };
     },
     conectar(r, A, area) {
@@ -224,7 +257,7 @@
           if (r.sig >= r.orden.length) return A.ronda(true, `¡Cruzaste! El orden era ${r.orden.map((y) => M(y.t)).join(r.desc ? ' > ' : ' < ')}.`);
           return A.pintar();
         }
-        A.error(`¡Splash! ${M(x.t)} no va ahora: falta un número ${r.desc ? 'mayor' : 'menor'}. ${M(x.t)} ${x.v < esperado.v ? '<' : '>'} ${M(esperado.t)}.`);
+        A.error(`Busca un número ${r.desc ? 'mayor' : 'menor'} que ${M(x.t)}. ${r.sig ? 'El último que pisaste fue '+M(r.orden[r.sig-1].t)+'.' : 'Ubica el cero y compara los signos.'}`);
       });
     },
   };
@@ -267,7 +300,7 @@
             <div class="mj-brazo"><div class="mj-cuelga izq"><div class="mj-plato oro"><span class="mj-fruta" aria-hidden="true">🍎</span><b>${M(r.metaTxt)}</b></div></div>
               <div class="mj-cuelga der"><div class="mj-plato">${[...r.sel].map((i) => `<span class="mj-enplato">🧺<b>${M(r.canastos[i].t)}</b></span>`).join('') || '<small>vacío</small>'}</div></div></div>
             <div class="mj-poste" aria-hidden="true"></div><div class="mj-pie" aria-hidden="true"></div></div>
-          <div class="mj-opciones canastos">${r.canastos.map((c, i) => `<button type="button" class="mj-op mj-canasto ${r.sel.has(i) ? 'sel' : ''}" data-i="${i}" aria-pressed="${r.sel.has(i)}"><span class="mj-op-ico" aria-hidden="true">🧺</span><span class="mj-op-txt">${M(c.t)}</span></button>`).join('')}</div>`,
+          <div class="mj-opciones canastos">${r.canastos.map((c, i) => `<button type="button" class="mj-op mj-canasto ${r.sel.has(i) ? 'sel' : ''}" data-i="${i}" aria-pressed="${r.sel.has(i)}"><span class="mj-op-ico" aria-hidden="true">🧺 ${i+1}</span><span class="mj-op-txt">${M(c.t)}</span>${es8()?`<small>${Array(Number(c.t.split('^')[1])).fill(c.t.split('^')[0]).join(' × ') || '1'}</small>`:`<meter aria-label="Peso en doceavos" value="${c.v}" max="24"></meter>`}</button>`).join('')}</div>`,
         botones: `<button type="button" class="btn pri" id="mj-pesar" ${r.sel.size ? '' : 'disabled'}>⚖️ Pesar</button>` };
     },
     conectar(r, A, area) {
@@ -277,7 +310,7 @@
         const txt = [...r.sel].map((i) => M(r.canastos[i].t)).join(' + ');
         const vale = (v) => (es8() ? num(v) : frac(v, 12));
         if (suma === r.meta) return A.ronda(true, `¡Equilibrio perfecto! ${txt} = ${M(vale(r.meta))}.`);
-        A.error(`La balanza no se equilibra: ${txt} = ${M(vale(suma))}, y la manzana pesa ${M(vale(r.meta))}. ${suma > r.meta ? 'Te pasaste.' : 'Te falta peso.'}`);
+        A.error(`La balanza no se equilibra: ${txt} = ${M(vale(suma))}, y la manzana pesa ${M(vale(r.meta))}. ${suma > r.meta ? 'Te pasaste.' : 'Falta ' + M(vale(r.meta-suma)) + ' kg.'}`);
       });
     },
   };
@@ -301,7 +334,7 @@
         cuerpo: `<div class="mj-desierto"><span class="mj-sol" aria-hidden="true"></span><span class="mj-camello" aria-hidden="true">🐫</span>
             <div class="mj-caravana ${r.pasos ? 'asienta' : ''}"><div class="mj-lado">${lado(r.L)}</div><span class="mj-igual">=</span><div class="mj-lado">${lado(r.Rr)}</div></div>
             <div class="mj-viga" aria-hidden="true"></div><div class="mj-fulcro" aria-hidden="true"></div></div>
-          <p class="mj-pasos">Pasos: <b>${r.pasos}</b></p>`,
+          <p class="mj-pasos">Pasos: <b>${r.pasos}</b></p><div class="mj-hist">${(r.hist||[]).slice(-2).map(h=>'<small>'+E(h)+'</small>').join('')}</div>`,
         botones: `<div class="mj-ops">
           <button type="button" class="btn chico" data-op="x" ${quitarX ? '' : 'disabled'}>− 1 caja x a cada lado</button>
           <button type="button" class="btn chico" data-op="1">− 1 kg a cada lado</button>
@@ -311,6 +344,7 @@
     conectar(r, A, area) {
       document.querySelectorAll('#modal [data-op]').forEach((b) => b.addEventListener('click', () => { if (!listo()) return;
         const op = b.dataset.op, L = r.L, D = r.Rr;
+        const previa = J().$('modal-titulo').textContent;
         if (op === 'x') { L.x -= 1; D.x -= 1; }
         else if (op === '1' || op === '5') {
           const k = Number(op);
@@ -319,11 +353,12 @@
         } else {
           const k = Number(op.slice(1));
           const solo = (q) => q.n === 0 && q.x > 0, peso = (q) => q.x === 0;
-          if (!((solo(L) && peso(D)) || (solo(D) && peso(L)))) return A.error('Para dividir, primero deja solo cajas «x» de un lado y solo pesas del otro (quita las cajas y los kilos que sobran).');
+          if (!((solo(L) && peso(D)) || (solo(D) && peso(L)))) return A.error('En este modelo las cajas se mantienen enteras. Para dividir, primero deja solo cajas «x» de un lado y solo pesas del otro (quita las cajas y los kilos que sobran).');
           const cx = solo(L) ? L : D, cp = solo(L) ? D : L;
           if (cx.x % k || cp.n % k) return A.error(`No se puede repartir en ${k} partes iguales: ${cx.x} cajas o ${cp.n} kg no se dividen exacto por ${k}.`);
           cx.x /= k; cp.n /= k;
         }
+        (r.hist ||= []).push(previa + '  →  ' + (op.startsWith('d') ? '÷ ' + op.slice(1) : '− ' + op) + ' en ambos lados');
         r.pasos += 1;
         if (L.x < 0 || D.x < 0) return A.error('No hay cajas para quitar en ambos lados.');
         const una = (q, o) => q.x === 1 && q.n === 0 && o.x === 0;
@@ -370,10 +405,12 @@
       const oas = r.pts.map(([x, y]) => `<circle cx="${X(x)}" cy="${Y(y)}" r="13" class="charco"/><circle cx="${X(x)}" cy="${Y(y)}" r="13" class="onda"/><text x="${X(x)}" y="${Y(y) + 7}" class="o" text-anchor="middle">🌴</text><text x="${X(x) + (x > hi - 3 ? -14 : 14)}" y="${Y(y) - 12}" class="t coord" text-anchor="${x > hi - 3 ? 'end' : 'start'}">(${num(x)}, ${num(y)})</text>`).join('');
       const kTxt = !ocho ? frac(...K7[r.ki]) : '';
       const ecu = !ocho ? `y = ${M(kTxt)} · x` : afin(r.m, r.n);
+      const [a,b] = r.pts.slice().sort((p,q)=>p[0]-q[0]);
+      const cambios = `<path d="M${X(a[0])} ${Y(a[1])} H${X(b[0])} V${Y(b[1])}" fill="none" stroke="#ffe278" stroke-width="3" stroke-dasharray="6 3"/>`;
       return { titulo: `Canal: ${ecu}`,
         instr: ocho ? 'La pendiente m dice cuánto sube (o baja) el canal por cada paso a la derecha; n es dónde corta al eje Y.' : 'En una proporcionalidad directa, y = k · x: k es lo que vale y cuando x = 1. Mira un oasis y calcula k = y ÷ x.',
-        cuerpo: `<div class="mj-oasis"><svg class="mj-plano" viewBox="-16 -6 ${W + 22} ${W + 22}" role="img" aria-label="Plano con los oasis y el canal">${grid}${ejes}${etq}${linea}${oas}</svg>
-          <div class="mj-control">${ocho ? `<span class="mj-paso"><em>pendiente m</em><button type="button" class="btn chico" data-c="m-" aria-label="Bajar m">−</button><b>${num(r.m)}</b><button type="button" class="btn chico" data-c="m+" aria-label="Subir m">+</button></span>
+        cuerpo: `<div class="mj-oasis"><svg class="mj-plano" viewBox="-30 -28 ${W+60} ${W+60}" role="img" aria-label="Plano con los oasis y el canal">${grid}${ejes}${etq}${linea}${cambios}${oas}</svg>
+          <div class="mj-control"><table class="mj-tabla"><caption>Oasis · coordenadas</caption><tbody>${['x','y'].map((eje,i)=>`<tr><th>${eje}</th>${r.pts.map(p=>'<td>'+num(p[i])+'</td>').join('')}</tr>`).join('')}</tbody></table>${ocho ? `<span class="mj-paso"><em>pendiente m</em><button type="button" class="btn chico" data-c="m-" aria-label="Bajar m">−</button><b>${num(r.m)}</b><button type="button" class="btn chico" data-c="m+" aria-label="Subir m">+</button></span>
             <span class="mj-paso"><em>posición n</em><button type="button" class="btn chico" data-c="n-" aria-label="Bajar n">−</button><b>${num(r.n)}</b><button type="button" class="btn chico" data-c="n+" aria-label="Subir n">+</button></span>`
             : `<span class="mj-paso"><em>constante k</em><button type="button" class="btn chico" data-c="k-" aria-label="Bajar k">−</button><b>${M(kTxt)}</b><button type="button" class="btn chico" data-c="k+" aria-label="Subir k">+</button></span>`}</div></div>`,
         botones: '<button type="button" class="btn pri" id="mj-agua">💧 Abrir compuertas</button>' };
@@ -398,6 +435,26 @@
   // 5 · Tallado de gemas (área en geoplano · 8°: Pitágoras)
   // ===================================================================
   const areaPol = (v) => Math.abs(v.reduce((s, [x, y], i) => { const [a, b] = v[(i + 1) % v.length]; return s + x * b - a * y; }, 0)) / 2;
+  function contornoSimple(v) {
+    const giro = ([x,y],[a,b],[c,d]) => (a-x)*(d-y)-(b-y)*(c-x);
+    const n = v.length;
+    if (n<3 || new Set(v.map(p=>p.join(','))).size!==n) return false;
+    for (let i=0; i<n; i++) {
+      const a=v[i], b=v[(i+1)%n], z=v[(i+n-1)%n];
+      if (!giro(z,a,b) && (b[0]-a[0])*(z[0]-a[0])+(b[1]-a[1])*(z[1]-a[1])>0) return false;
+      for (let j=i+2; j<n; j++) {
+        if (i===0 && j===n-1) continue;
+        const c=v[j], d=v[(j+1)%n];
+        if ([0,1].some(k=>Math.max(a[k],b[k])<Math.min(c[k],d[k]) || Math.max(c[k],d[k])<Math.min(a[k],b[k]))) continue;
+        if (giro(a,b,c)*giro(a,b,d)<=0 && giro(c,d,a)*giro(c,d,b)<=0) return false;
+      }
+    }
+    return areaPol(v)>0;
+  }
+  function perpendicular(v,i) {
+    const [x,y]=v[i], [a,b]=v[(i+1)%v.length], [c,d]=v[(i+v.length-1)%v.length];
+    return (a-x)*(c-x)+(b-y)*(d-y)===0;
+  }
   const gemas = {
     generar(ronda) {
       if (!es8()) {
@@ -410,47 +467,60 @@
       return { tipo: 'seg', meta: pick(opciones), v: [] };
     },
     vista(r) {
-      const N = 6, S = 46, o = 18, W = o * 2 + S * (N - 1);
+      const N = 6, S = 46, o = 23, W = o * 2 + S * (N - 1);
       const P2 = ([x, y]) => [o + x * S, o + (N - 1 - y) * S];
       let pegs = '';
-      for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const [px, py] = P2([x, y]); const on = r.v.some(([a, b]) => a === x && b === y); pegs += `<circle cx="${px}" cy="${py}" r="${on ? 9 : 6}" class="clavo ${on ? 'on' : ''}" data-x="${x}" data-y="${y}" tabindex="0" role="button" aria-label="Clavo ${x}, ${y}"/>`; }
+      for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const [px, py] = P2([x, y]); const on = r.v.some(([a, b]) => a === x && b === y); pegs += `<circle cx="${px}" cy="${py}" r="${on ? 9 : 6}" class="clavo ${on ? 'on' : ''}" data-x="${x}" data-y="${y}" tabindex="${(r.foco||'0,0') === [x,y].join(',') ? 0:-1}" aria-pressed="${on}" role="button" aria-label="Clavo ${x}, ${y}"/>`; }
       const pts = r.v.map(P2).map((p) => p.join(',')).join(' ');
       const forma = r.v.length >= 2 ? (r.cerrado || r.tipo === 'seg' ? `<polygon points="${pts}" class="gema"/>` : `<polyline points="${pts}" class="gema abierta"/>`) : '';
+      const guias = r.tipo==='seg' && r.v.length===2 ? `<path d="M${P2(r.v[0]).join(' ')} H${P2(r.v[1])[0]} V${P2(r.v[1])[1]}" stroke="#ffd271" stroke-dasharray="6 4" stroke-width="3" fill="none"/>`
+        : r.cerrado ? r.v.map((p,i)=>perpendicular(r.v,i)?`<circle cx="${P2(p)[0]}" cy="${P2(p)[1]}" r="16" fill="none" stroke="#70ffd9" stroke-width="3"/>`:'').join('') : '';
       const metaTxt = r.tipo === 'seg' ? (Number.isInteger(Math.sqrt(r.meta)) ? `${Math.sqrt(r.meta)}` : `√${r.meta}`) : num(r.meta);
       const titulo = { rect: `Talla un rectángulo de área ${metaTxt}`, tri: `Talla un triángulo de área ${metaTxt}`, libre: `Talla cualquier gema de área ${metaTxt}`, seg: `Haz un corte de longitud ${metaTxt}` }[r.tipo];
       return { titulo,
         instr: r.tipo === 'seg' ? 'Toca dos clavos. La longitud del corte es √(Δx² + Δy²): busca dos números cuyos cuadrados sumen lo pedido.'
           : `Toca los clavos en orden para marcar las esquinas y vuelve a tocar el primero para cerrar la gema. Cada cuadrito mide 1 de área.${r.tipo === 'tri' ? ' Triángulo: base × altura ÷ 2.' : ''}`,
-        cuerpo: `<div class="mj-taller"><svg class="mj-geoplano ${r.cerrado ? 'cerrada' : ''}" viewBox="0 0 ${W} ${W}"><defs><linearGradient id="mj-gema-g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9ff3ff"/><stop offset=".5" stop-color="#4fb8ff"/><stop offset="1" stop-color="#b98cff"/></linearGradient></defs>${forma}${pegs}</svg>
-          <div class="mj-meta"><span aria-hidden="true">${r.tipo === 'seg' ? '📏' : '💎'}</span><em>${r.tipo === 'seg' ? 'Longitud' : 'Área'} pedida</em><b>${metaTxt}</b><small>${r.tipo === 'seg' ? `${r.v.length} de 2 clavos` : r.cerrado ? 'gema cerrada: ¡tállala!' : `${r.v.length} ${r.v.length === 1 ? 'esquina' : 'esquinas'}`}</small></div></div>`,
-        botones: `<button type="button" class="btn" id="mj-borrar">↺ Borrar</button><button type="button" class="btn pri" id="mj-tallar" ${(r.tipo === 'seg' ? r.v.length === 2 : r.cerrado) ? '' : 'disabled'}>💎 Tallar</button>` };
+        cuerpo: `<div class="mj-taller"><svg class="mj-geoplano ${r.cerrado ? 'cerrada' : ''}" viewBox="0 0 ${W} ${W}"><defs><linearGradient id="mj-gema-g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9ff3ff"/><stop offset=".5" stop-color="#4fb8ff"/><stop offset="1" stop-color="#b98cff"/></linearGradient></defs>${forma}${guias}${pegs}</svg>
+          <div class="mj-meta"><span aria-hidden="true">${r.tipo === 'seg' ? '📏' : '💎'}</span><em>${r.tipo === 'seg' ? 'Longitud' : 'Área'} pedida</em><b>${metaTxt}</b><small>${r.tipo === 'seg' ? `${r.v.length} de 2 clavos` : r.cerrado ? ''+r.v.filter((_,i)=>perpendicular(r.v,i)).length+' ángulos rectos · en verde' : `${r.v.length} ${r.v.length === 1 ? 'esquina' : 'esquinas'}`}</small></div></div>`,
+        botones: `<button class="btn" id="mj-atras" ${r.v.length ? "" : "disabled"}>↶ Deshacer</button><button type="button" class="btn" id="mj-borrar">↺ Borrar</button><button type="button" class="btn pri" id="mj-tallar" ${(r.tipo === 'seg' ? r.v.length === 2 : r.cerrado) ? '' : 'disabled'}>💎 Tallar</button>` };
     },
     conectar(r, A, area) {
       area.querySelectorAll('.clavo').forEach((c) => {
         const toque = () => {
           const p = [Number(c.dataset.x), Number(c.dataset.y)];
+            r.foco = p.join(',');
           if (r.tipo === 'seg') { if (r.v.length >= 2) r.v = []; if (!r.v.some(([a, b]) => a === p[0] && b === p[1])) r.v.push(p); return A.pintar(); }
           if (r.cerrado) return;
           if (r.v.length >= 3 && r.v[0][0] === p[0] && r.v[0][1] === p[1]) { r.cerrado = true; return A.pintar(); }
           if (r.v.some(([a, b]) => a === p[0] && b === p[1])) return;
           r.v.push(p); A.pintar();
         };
-        c.addEventListener('click', (e) => { if (listo()) toque(e); });
-        c.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toque(); } });
+        c.addEventListener('click', toque);
+        c.addEventListener('keydown', (e) => {
+          const delta = {ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,1],ArrowDown:[0,-1]}[e.key];
+          if (e.key==='Enter' || e.key===' ') {e.preventDefault(); toque(); return;}
+          if (!delta) return;
+          e.preventDefault();
+          const x=+c.dataset.x+delta[0], y=+c.dataset.y+delta[1];
+          const destino=area.querySelector(`[data-x="${x}"][data-y="${y}"]`);
+          if (destino) { c.tabIndex=-1; destino.tabIndex=0; destino.focus(); r.foco=[x,y].join(','); }
+        });
       });
+      if (r.foco) area.querySelector('.clavo[tabindex="0"]')?.focus({preventScroll:true});
+      J().$('mj-atras').onclick=()=>{ if (r.cerrado) r.cerrado=false; else r.v.pop(); A.pintar(); };
       boton('mj-borrar', () => { r.v = []; r.cerrado = false; A.pintar(); });
       boton('mj-tallar', () => {
         if (r.tipo === 'seg') {
           const dx = Math.abs(r.v[0][0] - r.v[1][0]), dy = Math.abs(r.v[0][1] - r.v[1][1]), k = dx * dx + dy * dy;
           const txt = `√(${dx}² + ${dy}²) = √${k}${Number.isInteger(Math.sqrt(k)) ? ` = ${Math.sqrt(k)}` : ''}`;
-          r.v = [];
+
           if (k === r.meta) return A.ronda(true, `¡Corte perfecto! ${txt}.`);
           return A.error(`Tu corte mide ${txt} y necesitas ${Number.isInteger(Math.sqrt(r.meta)) ? Math.sqrt(r.meta) : `√${r.meta}`}.`);
         }
         const ar = areaPol(r.v);
-        const esRect = r.v.length === 4 && r.v.every(([x, y], i) => { const [a, b] = r.v[(i + 1) % 4]; return x === a || y === b; });
-        const v = r.v; r.v = []; r.cerrado = false;
-        if (r.tipo === 'rect' && !esRect) return A.error('Eso no es un rectángulo: usa 4 esquinas con lados horizontales y verticales.');
+        const v = r.v;
+        if (!contornoSimple(v)) return A.error('Revisa el contorno. Los lados no deben cruzarse, superponerse ni encerrar un área nula. Usa Deshacer.');
+        if (r.tipo === 'rect' && !(v.length === 4 && v.every((_,i)=>perpendicular(v,i)))) return A.error('Necesitas cuatro esquinas con ángulos rectos. Puedes girar el rectángulo.');
         if (r.tipo === 'tri' && v.length !== 3) return A.error('Un triángulo tiene exactamente 3 esquinas.');
         if (igual(ar, r.meta)) return A.ronda(true, `¡Gema perfecta! Su área es ${num(ar)}.`);
         A.error(`Tu gema tiene área ${num(ar)} y se pedía ${num(r.meta)}.`);
@@ -485,7 +555,7 @@
         if (r.t === 'reg' || r.t === 'suma') { const n = r.n, c = 80, rad = 62; const pts = Array.from({ length: n }, (_, i) => { const a = -Math.PI / 2 + (2 * Math.PI * i) / n; return `${c + rad * Math.cos(a)},${c + rad * Math.sin(a)}`; }).join(' '); fig = `<polygon points="${pts}" class="pol"/>`; }
         else if (r.t === 'tri') fig = `<polygon points="20,140 150,140 70,25" class="pol"/><text x="34" y="132" class="t">${r.dat[0]}°</text><text x="118" y="132" class="t">${r.dat[1]}°</text><text x="64" y="48" class="t q">?</text>`;
         else fig = `<polygon points="20,140 145,135 130,30 35,45" class="pol"/><text x="30" y="130" class="t">${r.dat[0]}°</text><text x="118" y="126" class="t">${r.dat[1]}°</text><text x="106" y="50" class="t">${r.dat[2]}°</text><text x="44" y="62" class="t q">?</text>`;
-        return { titulo: 'Orienta el espejo', instr: 'Recuerda: los ángulos de un triángulo suman 180° y los de un polígono de n lados suman 180° · (n − 2). (Dibujo sin escala).',
+        return { titulo: r.t==='suma' ? 'Suma de todos los ángulos' : r.t==='reg' ? 'Medida de cada ángulo' : 'Orienta el espejo', instr: 'Recuerda: los ángulos de un triángulo suman 180° y los de un polígono de n lados suman 180° · (n − 2). (Dibujo sin escala).',
           cuerpo: `<div class="mj-rayo"><div class="mj-foco"><svg viewBox="0 0 160 160" class="mj-fig">${fig}</svg></div><div class="mj-tarjeta"><p class="enunciado">${r.txt}</p><label class="mj-entrada"><input type="text" inputmode="decimal" id="mj-ang" autocomplete="off" aria-label="Ángulo en grados"> °</label></div></div>`,
           botones: '<button type="button" class="btn pri" id="mj-disparar">🔦 Disparar el rayo</button>' };
       }
@@ -494,7 +564,7 @@
       const esp = r.t === 'ejeX' ? `<line x1="0" y1="${Y(0)}" x2="${W}" y2="${Y(0)}" class="espejo"/>` : r.t === 'ejeY' ? `<line x1="${X(0)}" y1="0" x2="${X(0)}" y2="${W}" class="espejo"/>` : '';
       const vec = r.v ? `<line x1="${X(r.p[0])}" y1="${Y(r.p[1])}" x2="${X(r.p[0] + r.v[0])}" y2="${Y(r.p[1] + r.v[1])}" class="vec"/>` : '';
       return { titulo: `Cristal en (${num(r.p[0])}, ${num(r.p[1])})`, instr: 'Escribe las coordenadas de la imagen del cristal.',
-        cuerpo: `<div class="mj-rayo"><div class="mj-foco"><svg viewBox="0 0 ${W} ${W}" class="mj-fig plano"><defs><marker id="mj-flecha" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0 10 5 0 10z" class="punta"/></marker></defs> ${g}<line x1="${X(0)}" y1="0" x2="${X(0)}" y2="${W}" class="e"/><line x1="0" y1="${Y(0)}" x2="${W}" y2="${Y(0)}" class="e"/><text x="${W - 4}" y="${Y(0) - 4}" class="t" text-anchor="end">x</text><text x="${X(0) + 5}" y="10" class="t">y</text>${esp}${vec}<circle cx="${X(r.p[0])}" cy="${Y(r.p[1])}" r="12" class="halo"/><text x="${X(r.p[0])}" y="${Y(r.p[1]) + 6}" text-anchor="middle" class="o">💎</text></svg></div>
+        cuerpo: `<div class="mj-rayo"><div class="mj-foco"><svg viewBox="0 0 ${W} ${W}" class="mj-fig plano" role="img" aria-label="Plano de −9 a 9. Cristal en ${r.p.join(', ')}"><defs><marker id="mj-flecha" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0 10 5 0 10z" class="punta"/></marker></defs> ${g}<line x1="${X(0)}" y1="0" x2="${X(0)}" y2="${W}" class="e"/><line x1="0" y1="${Y(0)}" x2="${W}" y2="${Y(0)}" class="e"/><text x="${W - 4}" y="${Y(0) - 4}" class="t" text-anchor="end">x</text><text x="${X(0) + 5}" y="10" class="t">y</text>${[-6,-3,0,3,6].map(n=>`<text class="t" x="${X(n)}" y="${Y(0)+12}">${n}</text><text class="t" x="${X(0)+3}" y="${Y(n)}">${n||''}</text>`).join('')}${esp}${vec}<circle cx="${X(r.p[0])}" cy="${Y(r.p[1])}" r="12" class="halo"/><text x="${X(r.p[0])}" y="${Y(r.p[1]) + 6}" text-anchor="middle" class="o">💎</text></svg></div>
           <div class="mj-tarjeta"><p class="enunciado">${r.txt}</p><label class="mj-entrada">( <button type="button" class="mj-signo" data-para="mj-cx" aria-label="Cambiar signo de x">±</button><input type="text" inputmode="decimal" id="mj-cx" aria-label="Coordenada x" autocomplete="off"> , <button type="button" class="mj-signo" data-para="mj-cy" aria-label="Cambiar signo de y">±</button><input type="text" inputmode="decimal" id="mj-cy" aria-label="Coordenada y" autocomplete="off"> )</label></div></div>`,
         botones: '<button type="button" class="btn pri" id="mj-disparar">🔦 Disparar el rayo</button>' };
     },
@@ -553,12 +623,13 @@
     },
     vista(r) {
       const ocho = es8();
+      const total=[...r.sel].reduce((v,i)=>v+r.piezas[i].v,0);
       return { titulo: ocho ? `Vagoneta de ${r.dims.join(' × ')} (volumen a llenar)` : `Piso de la vagoneta: ${r.dims.join(' × ')}`,
         instr: ocho ? 'Calcula el volumen de la vagoneta (largo × ancho × alto) y el de cada bloque. Cilindro: π · r² · h con π ≈ 3. Prisma triangular: (base × altura ÷ 2) × largo.'
           : 'Calcula el área del piso (largo × ancho) y la de cada placa. Triángulo: b · h ÷ 2. Trapecio: (B + b) · h ÷ 2.',
         cuerpo: `<div class="mj-via"><div class="mj-vagon ${r.sel.size ? 'con-carga' : ''}"><div class="mj-vagon-carga" aria-hidden="true">${[...r.sel].map((i) => `<i>${partir(r.piezas[i].t)[0]}</i>`).join('')}</div>
               <div class="mj-vagon-caja"><b>${r.dims.join(' × ')}</b><small>${ocho ? 'volumen a llenar' : 'área del piso'}</small></div><span class="mj-rueda" aria-hidden="true"></span><span class="mj-rueda" aria-hidden="true"></span></div>
-            <p class="mj-elegido">${r.sel.size ? `<b>${r.sel.size}</b> ${r.sel.size === 1 ? 'pieza elegida' : 'piezas elegidas'} · suma sin calcular` : 'Aún no eliges nada'}</p></div>
+            <div class="mj-total"><progress value="${Math.min(total,r.meta)}" max="${r.meta}" aria-label="Carga"></progress> ${total} / ${r.meta} u${ocho?'³':'²'} · Suma de medidas, sin encajar las piezas.</div></div>
           <div class="mj-opciones piezas">${r.piezas.map((p, i) => { const [ic, tx] = partir(p.t); return `<button type="button" class="mj-op mj-pieza ${r.sel.has(i) ? 'sel' : ''}" data-i="${i}" aria-pressed="${r.sel.has(i)}"><span class="mj-op-ico" aria-hidden="true">${ic}</span><span class="mj-op-txt">${E(tx)}</span></button>`; }).join('')}</div>`,
         botones: `<button type="button" class="btn pri" id="mj-cargar" ${r.sel.size ? '' : 'disabled'}>🛒 Cargar</button>` };
     },
@@ -568,7 +639,7 @@
         const suma = [...r.sel].reduce((s, i) => s + r.piezas[i].v, 0), u = es8() ? '³' : '²';
         const det = [...r.sel].map((i) => r.piezas[i].v).join(' + ');
         if (suma === r.meta) return A.ronda(true, `¡Carga exacta! ${det} = ${r.meta} u${u} = ${r.dims.join(' × ')}.`);
-        r.sel.clear();
+
         A.error(`Cargaste ${det} = ${suma} u${u}, pero la vagoneta necesita ${r.dims.join(' × ')} = ${r.meta} u${u}. ${suma > r.meta ? 'Te pasaste.' : 'Falta.'}`);
       });
     },
@@ -605,7 +676,7 @@
     },
     conectar(r, A, area) {
       enArea(area, '.mj-camino-op', (b) => {
-        const i = Number(b.dataset.i), o = r.ops[i], x = r.ops[1 - i], pf = (q) => M(frac(q.p[0], q.p[1]));
+        const i = Number(b.dataset.i), o = r.ops[i], x = r.ops[1 - i], pf = (q) => M(frac(...q.p)) + ` <meter aria-label="Probabilidad" min="0" max="1" value="${q.p[0]/q.p[1]}"></meter>`;
         const suerte = Math.random() < o.p[0] / o.p[1] ? '🛷 ¡Y además tuviste suerte: avanzaste!' : '🎲 Esta vez el azar no ayudó, pero la decisión fue la correcta.';
         if (o.p[0] / o.p[1] > x.p[0] / x.p[1]) return A.ronda(true, `¡Buena decisión! ${pf(o)} es mayor que ${pf(x)}. ${suerte}`);
         A.ronda(false, `El otro camino era más probable: ${pf(x)} es mayor que ${pf(o)}.`);
@@ -635,8 +706,10 @@
     vista(r) {
       const nom = { media: 'la media (promedio)', mediana: 'la mediana', moda: 'la moda', rango: 'el rango', q1: 'el primer cuartil (Q₁)', q2: 'el segundo cuartil (Q₂, la mediana)', q3: 'el tercer cuartil (Q₃)', ric: 'el rango intercuartil (Q₃ − Q₁)' }[r.que];
       const ayuda = { media: 'Suma todas y divide por la cantidad de datos.', mediana: 'Ordénalas: es el dato del centro (o el promedio de los dos del centro).', moda: 'Es la temperatura que más se repite.', rango: 'Mayor menos menor.', q1: 'Ordena los datos: Q₁ es la mediana de la mitad inferior.', q2: 'Ordena los datos: Q₂ es la mediana.', q3: 'Ordena los datos: Q₃ es la mediana de la mitad superior.', ric: 'Calcula Q₁ y Q₃ y réstalos.' }[r.que];
+      const ord=r.d.slice().sort((a,b)=>a-b), mitad=Math.floor(ord.length/2);
+      const centro = i=>r.que==='rango'?i===0||i===ord.length-1:Math.abs(i-(ord.length-1)/2)<1;
       return { titulo: `Calibra con ${nom}`, instr: ayuda,
-        cuerpo: `<div class="mj-estacion"><div class="mj-datos">${r.d.map((v, i) => `<span style="--h:${Math.round(215 - Math.max(0, Math.min(1, (v + 12) / 24)) * 195)};--i:${i}"><small aria-hidden="true">${v <= 0 ? '❄️' : v >= 8 ? '☀️' : '⛅'}</small>${num(v)}°</span>`).join('')}</div>
+        cuerpo: `<details class="mj-orden"><summary>Ordenar y comparar temperaturas</summary>${ord.map((v,i)=>`<span class="${centro(i)?'central':''}">${num(v)}</span>`).join(' ')}${es8() && ord.length%2?' · Excluye la mediana de las dos mitades.':''}</details><div class="mj-estacion"><div class="mj-datos">${r.d.map((v, i) => `<span style="--h:${Math.round(215 - Math.max(0, Math.min(1, (v + 12) / 24)) * 195)};--i:${i}"><small aria-hidden="true">${v <= 0 ? '❄️' : v >= 8 ? '☀️' : '⛅'}</small>${num(v)}°</span>`).join('')}</div>
           <div class="mj-termo"><div class="mj-termometro" aria-hidden="true"><div class="mj-escala"><i>20</i><i>10</i><i>0</i><i>−10</i></div><div class="mj-tubo"><i id="mj-merc" style="height:43%"></i></div><span class="mj-bulbo"></span></div>
             <div class="mj-tarjeta"><em>Tu lectura</em><label class="mj-entrada"><button type="button" class="mj-signo" data-para="mj-temp" aria-label="Cambiar signo">±</button><input type="text" inputmode="decimal" id="mj-temp" autocomplete="off" aria-label="Temperatura"> °C</label></div></div></div>`,
         botones: '<button type="button" class="btn pri" id="mj-calibrar">🌡️ Calibrar</button>' };
@@ -648,7 +721,7 @@
       const ir = () => {
         const v = leerNum(inp.value); if (Number.isNaN(v)) return;
         if (igual(v, r.sol)) return A.ronda(true, `¡Termómetro calibrado! Era ${num(r.sol)} °C.`);
-        A.ronda(false, `No calza: el valor correcto era ${num(r.sol)} °C. Datos ordenados: ${r.d.slice().sort((a, b) => a - b).map(num).join(', ')}.`);
+        A.ronda(false, `${r.que==='media'?'Suma ÷ cantidad = '+r.d.reduce((a,b)=>a+b,0)+' ÷ '+r.d.length:r.que==='rango'?'Máximo menos mínimo':r.que==='moda'?'Busca el dato más frecuente':es8()?'Q1, mediana y Q3 = '+cuartiles(r.d).map(num).join(' / ')+'. RIC = Q3 − Q1':'Usa el centro o el promedio de los dos centrales'} · el valor correcto era ${num(r.sol)} °C. Datos ordenados: ${r.d.slice().sort((a, b) => a - b).map(num).join(', ')}.`);
       };
       boton('mj-calibrar', ir);
       inp.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Enter') { e.preventDefault(); ir(); } });
@@ -670,7 +743,7 @@
         const p = pick([2000, 4000, 5000, 8000]), d = pick([10, 20, 25, 50]); return { cosa, txt: `${cosa} costaba $${p.toLocaleString('es-CL')} y ahora cuesta $${(p * (100 - d) / 100).toLocaleString('es-CL')}. ¿Qué porcentaje de descuento tiene? (escribe solo el número)`, sol: d, como: `${(p * d) / 100} ÷ ${p} · 100` };
       }
       const t = pick(['suc', 'suc', 'pdp', 'aum']);
-      if (t === 'suc') { const a = pick([10, 20, 25, 50]), b = pick([10, 20, 50]), p = pick([4000, 8000, 10000, 20000]); return { cosa, txt: `${cosa} cuesta $${p.toLocaleString('es-CL')}. Primero sube un <b>${a} %</b> y luego baja un <b>${b} %</b>. ¿Cuánto cuesta al final?`, sol: (p * (100 + a) * (100 - b)) / 10000, como: `${p} · ${1 + a / 100} · ${1 - b / 100}`.replace(/\./g, ',') }; }
+      if (t === 'suc') { const a = pick([10, 20, 25, 50]), b = pick([10, 20, 50]), p = pick([4000, 8000, 10000, 20000]); return { cosa, pasos: [p,p*(100+a)/100,p*(100+a)*(100-b)/10000], txt: `${cosa} cuesta $${p.toLocaleString('es-CL')}. Primero sube un <b>${a} %</b> y luego baja un <b>${b} %</b>. ¿Cuánto cuesta al final?`, sol: (p * (100 + a) * (100 - b)) / 10000, como: `${p} · ${1 + a / 100} · ${1 - b / 100}`.replace(/\./g, ',') }; }
       if (t === 'pdp') { const a = pick([10, 20, 25, 50]), b = pick([20, 40, 50, 80]), p = pick([2000, 4000, 5000, 10000]); return { cosa, txt: `¿Cuánto es el ${a} % del ${b} % de ${p.toLocaleString('es-CL')} monedas?`, sol: (p * a * b) / 10000, como: `${p} · ${b / 100} · ${a / 100}`.replace(/\./g, ',') }; }
       const a = pick([5, 10, 12, 15, 19, 25]), p = pick([1000, 2000, 4000, 10000, 20000]); return { cosa, txt: `${cosa} cuesta $${p.toLocaleString('es-CL')} más un impuesto del <b>${a} %</b>. ¿Cuánto pagas en total?`, sol: (p * (100 + a)) / 100, como: `${p} · ${1 + a / 100}`.replace(/\./g, ',') };
     },
@@ -678,7 +751,7 @@
       return { titulo: `Puesto del mercado: ${E(r.cosa)}`, instr: 'Escribe solo el número (sin $ ni puntos de miles).',
         cuerpo: `<div class="mj-puesto"><div class="mj-toldo" aria-hidden="true"></div>
             <div class="mj-mostrador"><span class="mj-producto" aria-hidden="true">${partir(r.cosa)[0]}</span>
-              <div class="mj-pizarra"><p class="enunciado">${r.txt}</p><label class="mj-entrada mj-etiqueta">$ <input type="text" inputmode="decimal" id="mj-precio" autocomplete="off" aria-label="Respuesta"></label></div>
+              <div class="mj-pizarra"><p class="enunciado">${r.txt}</p><label class="mj-entrada mj-etiqueta">${r.txt.includes('monedas')?'🪙':r.txt.includes('porcentaje')?'%':'$'} <input type="text" inputmode="decimal" id="mj-precio" autocomplete="off" aria-label="Respuesta"></label></div>
               <span class="mj-vendedor" aria-hidden="true">🧑‍🌾</span></div></div>`,
         botones: '<button type="button" class="btn pri" id="mj-comprar">🛍️ Comprar</button>' };
     },
@@ -686,8 +759,9 @@
       const inp = J().$('mj-precio');
       const ir = () => {
         const v = leerNum(String(inp.value).replace(/\.(?=\d{3}(\D|$))/g, '').replace('$', '')); if (Number.isNaN(v)) return;
-        if (igual(v, r.sol)) return A.ronda(true, `¡Trato hecho! Era ${num(r.sol)}.`);
-        A.ronda(false, `El vendedor no acepta: era ${num(r.sol)} (${r.como} = ${num(r.sol)}).`);
+        const detalle = r.pasos ? ' El descuento usa el nuevo precio. $' + r.pasos.join(' → $') : '';
+        if (igual(v, r.sol)) return A.ronda(true, `¡Trato hecho! Era ${num(r.sol)}.${detalle}`);
+        A.ronda(false, `El vendedor no acepta: era ${num(r.sol)} (${r.como} = ${num(r.sol)}).${detalle}`);
       };
       boton('mj-comprar', ir);
       inp.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Enter') { e.preventDefault(); ir(); } });
@@ -701,13 +775,21 @@
   // 11 · Cerradura del grupo (cooperativa, una vez al día)
   // ===================================================================
   const hash = (s) => { let h = 2166136261; for (const c of s) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return (h >>> 0) % 16000000 + 1; };
+  let turnoCierre = 0;
+  async function enviarParte(token,i) {
+    let timer;
+    try {
+      return await Promise.race([Nube.cerradura(token,i),new Promise(resolve=>{timer=setTimeout(()=>resolve(null),12000);})]);
+    } catch { return null; } finally { clearTimeout(timer); }
+  }
   async function cerradura(msg = '') {
     const W = J(), S = W.S(), ses = W.sesion();
     const sinGrupo = (t) => { W.ui.abrir(`${cab(MJ.cerradura, 'Base del grupo', 'Cerradura del grupo')}<div class="mjx-portada"><div class="mjx-portada-ico" aria-hidden="true">🔐</div><p class="enunciado">${t}</p></div><div class="acciones"><span></span><button type="button" class="btn pri" id="ce-ok" data-foco>Cerrar</button></div>`, clase('cerradura', 'mjx-inicio')); W.$('ce-ok').addEventListener('click', () => W.ui.cerrar()); };
     if (W.esDocente()) return sinGrupo('La cerradura es un desafío de los grupos de estudiantes: cada integrante resuelve una parte distinta y, cuando están todas, se abre para el grupo.');
     if (ses.modo !== 'nube' || !ses.grupo || !window.Nube || !Nube.cerradura) return sinGrupo('La cerradura se abre en equipo: necesitas estar conectado y en un grupo.');
-    let r = null;
-    try { r = await Nube.cerradura(ses.token, null); } catch (e) { r = null; }
+    const turno = ++turnoCierre, previo = W.$('modal').firstElementChild;
+    const r = await enviarParte(ses.token,null);
+    if (W.S() !== S || turno !== turnoCierre || W.$('modal').firstElementChild !== previo) return;
     if (!r || !r.ok) return sinGrupo('No se pudo cargar la cerradura. Revisa tu conexión e inténtalo otra vez.');
     const ps = (Preguntas.generarFijo ? Preguntas.generarFijo(S.curso, hash(`${r.curso}|${r.grupo}|${r.dia}`), r.n) : []).slice(0, r.n);
     const partes = r.partes || {}, hechas = Object.keys(partes).length, abierta = hechas >= r.n;
@@ -721,8 +803,8 @@
     const espera = Math.max(0, (S.cerrEspera || 0) - Date.now());
     W.ui.abrir(`${cab({ ico: abierta ? '🔓' : '🔐' }, 'Base del grupo · se renueva cada día', abierta ? 'Cerradura abierta' : `Cerradura del grupo (${hechas} de ${r.n})`, `<div class="mjx-estado"><span class="mj-anillo ${abierta ? 'ok' : ''}" style="--p:${Math.round((hechas / Math.max(1, r.n)) * 100)}" role="img" aria-label="${hechas} de ${r.n} partes resueltas"><b>${hechas}/${r.n}</b></span></div>`)}
       ${msg}
-      <p class="nota">Cada integrante resuelve <b>una parte distinta</b>. Cuando todas las partes estén resueltas, la cerradura se abre y quienes ayudaron reciben un premio. ¡Organícense!</p>
-      <div class="mj-cerradura">${Array.from({ length: r.n }, (_, i) => { const x = partes[i]; return `<div class="mj-dial ${x ? 'ok' : ''}" style="--i:${i}"><span class="mj-num">${x ? '✓' : i + 1}</span>${x ? `<b>✅ ${E(x.nombre)}${x.yo ? ' (tú)' : ''}</b>` : `<button type="button" class="btn chico" data-parte="${i}" ${mia && r.miembros >= r.n ? 'disabled' : ''}>Resolver</button>`}<small>${ps[i] ? E(ps[i].titulo) : ''}</small></div>`; }).join('')}</div>
+      <p class="nota">Cada integrante resuelve <b>una parte distinta</b>. Cuando todas las partes estén resueltas, la cerradura se abre y quienes ayudaron reciben 120 XP y recursos una vez al día. ¡Organícense!</p>
+      <div class="mj-cerradura">${Array.from({ length: r.n }, (_, i) => { const x = partes[i]; return `<div class="mj-dial ${x ? 'ok' : ''}" style="--i:${i}"><span class="mj-num">${x ? '✓' : i + 1}</span>${x ? `<b>✅ ${E(String(x.nombre || "Equipo").slice(0,1))}.${x.yo ? ' (tú)' : ''}</b>` : `<button type="button" class="btn chico" data-parte="${i}" ${mia && r.miembros >= r.n ? 'disabled' : ''}>Resolver</button>`}<small>${ps[i] ? E(ps[i].titulo) : ''}</small></div>`; }).join('')}</div>
       ${!abierta && mia && r.miembros >= r.n ? '<p class="nota">Ya resolviste tu parte. Avísale a tu grupo: faltan las demás.</p>' : ''}
       ${espera ? `<p class="nota">Después de un error debes esperar: podrás intentar de nuevo en ${Math.ceil(espera / 60000)} min.</p>` : ''}
       <div class="acciones"><button type="button" class="btn" id="ce-act">Actualizar</button><button type="button" class="btn pri" id="ce-ok" data-foco>Cerrar</button></div>
@@ -732,7 +814,7 @@
     document.querySelectorAll('#modal [data-parte]').forEach((b) => b.addEventListener('click', () => {
       if ((S.cerrEspera || 0) > Date.now()) return W.toast(`Espera ${Math.ceil(((S.cerrEspera || 0) - Date.now()) / 60000)} min para volver a intentar.`, 'alerta');
       const i = Number(b.dataset.parte), d = ps[i]; if (!d) return;
-      let elegida = null;
+      let elegida = null, pendiente = false;
       const pintarP = () => {
         W.ui.abrir(`${cab(MJ.cerradura, `Parte ${i + 1} de ${r.n} · ${E(d.titulo)}`, 'Resuelve tu parte', '<div class="mjx-estado"><span class="pildora">☝️ Un intento</span></div>')}
           ${J().enunciadoHTML ? J().enunciadoHTML(d) : `<p class="enunciado">${M(d.enunciado)}</p>`}
@@ -741,10 +823,27 @@
         document.querySelectorAll('#modal .alt').forEach((x) => x.addEventListener('click', () => { elegida = Number(x.dataset.k); pintarP(); }));
         W.$('ce-volver').addEventListener('click', () => cerradura());
         W.$('ce-resp').addEventListener('click', async () => {
+        if (pendiente || elegida === null) return;
+        pendiente = true;
+        const boton = W.$('ce-resp');
+        document.querySelectorAll('#modal .alt, #ce-resp').forEach(b=>b.disabled=true);
+        boton.setAttribute('role','status'); boton.textContent='Guardando…';
           const ok = elegida === d.correcta;
-          if (d.tema) W.registrar(d.tema, ok);
+        const clave = [r.curso, r.grupo, r.dia, i].join('/');
+        if (S.cerrIntento !== clave && d.tema) {
+          W.registrar(d.tema,ok);
+          if (ok) S.cerrIntento = clave;
+          W.guardar(true);
+        }
           if (!ok) { S.cerrEspera = Date.now() + 3 * 60000; W.sfx('error'); W.guardar(); return cerradura(`<div class="mensaje mal" role="status">No era esa: la correcta era <b>${M(d.opciones[d.correcta])}</b>. ${M(d.explicacion || '')} Podrás intentar de nuevo en 3 minutos (o que lo intente otro integrante).</div>`); }
-          let x = null; try { x = await Nube.cerradura(ses.token, i); } catch (e) { x = null; }
+        const x = await enviarParte(ses.token,i);
+        if (W.S() !== S || turno !== turnoCierre || !boton.isConnected) return;
+        if (!x?.ok && !['resuelta','ya_resolviste'].includes(x?.error)) {
+          boton.textContent='Actualizar'; boton.disabled=false; boton.removeAttribute('role');
+          boton.onclick=()=>cerradura();
+          boton.insertAdjacentHTML('beforebegin','<span role="status">Sin confirmación. Actualiza para consultar el estado.</span>');
+          return;
+        }
           W.sfx('acierto');
           const err = x && !x.ok ? x.error : null;
           cerradura(err === 'resuelta' ? '<div class="mensaje pista">¡Bien! Pero un compañero resolvió esta parte justo antes que tú.</div>' : err === 'ya_resolviste' ? '<div class="mensaje pista">¡Bien! Pero ya habías resuelto una parte hoy.</div>' : !x ? '<div class="mensaje mal">No se pudo guardar tu parte: revisa tu conexión.</div>' : '<div class="mensaje bien">✅ ¡Parte resuelta! Tu nombre quedó en la cerradura.</div>');

@@ -47,11 +47,11 @@ const PERSONAJES = [['zorro', 'Zorro'], ['luna', 'Luna'], ['puma', 'Puma'], ['co
   ['cazadora', 'Cazadora Élfica', 70, '🏹 Lluvia de Flechas', 40], ['ninja', 'Ninja Carmesí', 80, '🗡️ Danza de Katanas', 45],
   ['archimago', 'Archimago Celestial', 90, '🔮 Tormenta Arcana', 50],
   ['emperador', 'Emperador Dorado', 100, '👑 Juicio del Emperador', 60, 1], ['esqueleto', 'Rey Esqueleto', 100, '💀 Ejército de Huesos', 60, 1], ['minotauro', 'Minotauro Titán', 100, '🐂 Embestida del Titán', 60, 1]];
-const MASCOTAS = [['buho', 'Búho'], ['fenec', 'Fénec'], ['topo', 'Topo minero'], ['pinguino', 'Pingüino'], ['jabato', 'Jabato'], ['ajolote', 'Ajolote de lava'], ['dragon', 'Dragoncito'], ['grifo', 'Grifo (nivel 50)'], ['fenix', 'Fénix (nivel 70)'], ['unicornio', 'Unicornio (nivel 90)']];
+const MASCOTAS = [['buho', 'Búho'], ['fenec', 'Fénec'], ['topo', 'Topo minero'], ['pinguino', 'Pingüino'], ['jabato', 'Jabato'], ['ajolote', 'Ajolote de lava'], ['dragon', 'Dragoncito'], ['gato', 'Gato sagrado'], ['grifo', 'Grifo (nivel 50)'], ['fenix', 'Fénix (nivel 70)'], ['unicornio', 'Unicornio (nivel 90)']];
 const NOVEDADES = [
   ['🎲', '11 minijuegos nuevos', 'Puente de troncos, Balanza de frutos, Balanza de la caravana, Canales del oasis, Tallado de gemas, Rayo de luz, Carga exacta, Trineo del azar, Estación meteorológica, Mercado y Cerradura del grupo: la matemática es la mecánica, con versión de 7° y 8°.'],
   ['🏛️', 'El Altar de los Dioses', 'Al reunir todas las gemas aparece el quinto mundo: cinco jefes dormidos en sus altares y, al final, el jefe más poderoso del juego.'],
-  ['📦', 'Cofre comunitario', 'Todo tu grupo comparte un cofre: lo que cada uno recolecta lo pueden usar todos. Haz pedidos al grupo y revisa el historial del cofre.'],
+    ['📦', 'Cofre comunitario', 'Los recursos vuelven a tu cofre personal. Usa Compartir para dejar en el cofre del grupo los que quieras aportar.'],
   ['🏆', 'Meta y ranking de grupos', 'Cada semana tu grupo tiene una meta de respuestas correctas y compite en el ranking del curso por promedio por integrante.'],
   ['🧭', 'Diagnóstico inicial', '12 preguntas sin nota para que el juego sepa qué reforzar contigo desde el primer día.'],
   ['📝', 'Evaluaciones con nota', 'Tu profesor puede lanzar evaluaciones de hasta 20 preguntas, con tiempo y nota de 1,0 a 7,0.'],
@@ -77,14 +77,14 @@ const ACCESOS = [
   { ico: '✉️', titulo: 'Contacto', texto: 'Escríbele a tu profesor.', activo: false },
 ];
 const FAQ = [
-  ['¿Cómo entro al juego por primera vez?', 'Presiona «Jugar ahora», elige tu nivel, escribe tu RUT, crea una clave de al menos 4 caracteres y elige tu personaje. Después escribe el código de tu grupo que te da tu profesor.'],
+  ['¿Cómo entro al juego por primera vez?', 'Presiona «Jugar ahora», elige tu nivel, escribe tu RUT, si se solicita introduce el código de primer ingreso y crea una clave de al menos 4 caracteres y elige tu personaje. Al unirte al equipo usa el código de grupo que te da tu profesor.'],
   ['No estoy en la lista del curso, ¿puedo jugar?', 'Sí, como invitado. Presiona «Jugar ahora», abre la pestaña «Invitado» y elige «Pedir acceso»: escribe tu nombre, crea un usuario y una clave. Cuando tu profesor acepte tu solicitud entrarás a la sala de invitados, un solo grupo de hasta 10 jugadores.'],
   ['Olvidé mi clave, ¿qué hago?', 'Pídele a tu profesor que la restablezca desde el portal docente. La próxima vez que entres podrás crear una clave nueva y conservarás todo tu avance.'],
   ['¿Cómo desbloqueo los personajes especiales?', 'Subiendo de nivel. En el nivel 30 se desbloquea el Fénix Llameante y luego uno nuevo cada 10 niveles. En el nivel 100 se desbloquean las 3 leyendas. Cuando llegues al nivel, el juego te avisa y lo puedes elegir en Equipo (tecla Q).'],
   ['¿Cómo funciona la habilidad especial?', 'Los personajes especiales tienen una habilidad que se carga con 5 respuestas correctas seguidas. Cuando está lista, aparece un botón en el combate: al usarla le quita una cantidad fija de vida al enemigo o al jefe. Si te equivocas en una pregunta, la carga vuelve a 0.'],
   ['¿Qué pasa si me equivoco al recolectar?', 'No pierdes vida: ves la respuesta correcta con su explicación y aparece otra pregunta. Pero si te equivocas 3 veces seguidas en el mismo árbol, roca o cofre, ese recurso se bloquea por 5 minutos: piensa antes de responder. Los demás recursos siguen disponibles.'],
-  ['¿Dónde están los minijuegos?', 'Cada mundo tiene letreros con sus minijuegos cerca del portal (marcados con 🎲 en el minimapa), y en la base están el Mercado y la Cerradura del grupo. Las primeras 3 partidas del día de cada minijuego dan el premio completo.'],
-  ['¿Cómo funciona el cofre del grupo?', 'Todo tu grupo comparte el cofre de la base: lo que cada uno trae de los mundos lo pueden usar todos para fabricar y construir. Si necesitas algo, haz un pedido al grupo desde tu Equipo; en el historial del cofre se ve quién depositó y quién usó cada cosa.'],
+  ['¿Dónde están los minijuegos?', 'Cada mundo tiene letreros con sus minijuegos cerca del portal (marcados con ◆ en el minimapa), y en la base están el Mercado y la Cerradura del grupo. Las primeras 3 partidas del día de cada minijuego dan el premio completo.'],
+    ['¿Cómo funciona el cofre del grupo?', 'Al volver a la base, tu mochila se vacía en tu cofre personal. Selecciona Compartir para aportar una cantidad al cofre del grupo. Desde Equipo puedes pedir materiales.'],
   ['¿Qué es la Cerradura del grupo?', 'Un desafío diario de la base: la cerradura tiene varias partes y cada integrante resuelve una distinta. Cuando están todas resueltas se abre, y quienes ayudaron reciben un premio.'],
   ['¿Para qué sirve el diagnóstico inicial?', 'Son 12 preguntas sin nota. El juego usa tus respuestas para reforzar los temas que más te cuestan, y tu profesor puede ver cuánto avanzas desde ese punto de partida.'],
   ['¿Cómo llego al Altar de los Dioses?', 'Reúne las 8 gemas de los cuatro mundos: entonces aparece el quinto mundo. Ahí te esperan cinco dioses y, al vencerlos a todos, Hades, el jefe final del juego.'],
@@ -114,7 +114,7 @@ function onda(e) {
   b.appendChild(s); setTimeout(() => s.remove(), 650);
 }
 const sprite = (id, cls = '') => `<span class="sprite ${cls}" style="background-image:url('${PJ}${id}_nada.png')"></span>`;
-const mascota = (i, cls = '') => `<span class="masc ${cls}" style="--fila:${i}"></span>`;
+const mascota = (i, cls = '') => `<span class="masc ${cls}" style="--fila:${i};--filas:${window.FILAS_MASCOTAS.length}"></span>`;
 
 // ------------------------------------------------------------------ portada
 function portada() {
@@ -141,6 +141,7 @@ function contadores() {
     if (!en.isIntersecting) return;
     io.unobserve(en.target);
     const b = en.target, fin = Number(b.dataset.contar), t0 = performance.now();
+      if (QUIETO) {b.textContent=fin; return;}
     const paso = (t) => { const k = Math.min(1, (t - t0) / 1400); b.textContent = `${Math.round(fin * (1 - Math.pow(1 - k, 3)))}${b.hasAttribute('data-mas') && k >= 1 ? '+' : ''}`; if (k < 1) requestAnimationFrame(paso); };
     requestAnimationFrame(paso);
   }));
@@ -148,6 +149,33 @@ function contadores() {
 }
 
 // ------------------------------------------------------------------ mundos
+  document.querySelectorAll('[data-curso]').forEach(b=>b.addEventListener('click',()=>{
+    const octavo=b.dataset.curso==='8';
+    document.querySelectorAll('[data-curso]').forEach(c=>c.setAttribute('aria-pressed',String(c===b)));
+    document.querySelectorAll('.mundo').forEach((el,i)=>{
+      const nombre=octavo ? ['Bosque de las Potencias','Dunas de las Funciones','Mina de los Volúmenes','Glaciar del Azar'][i] || MUNDOS[i].nombre : MUNDOS[i].nombre;
+      el.querySelector('.mundo-cara strong').textContent=nombre;
+      el.querySelector('.mundo-detalle strong').textContent=MUNDOS[i].icono+' '+nombre;
+    });
+  }));
+  $('abrir-demo').onclick=()=>{
+    const dibujar=fin=>{
+      $('pasos-demo').innerHTML=Array.from({length:9},(_,i)=>`<span class="${i===1?'salida':fin && i>1 && i<=6?'avance':''}">${i-4}</span>`).join('');
+    };
+    dibujar(false);
+    $('resp-demo').textContent='Elige el tronco de llegada.';
+    $('ops-demo').replaceChildren();
+    for (const n of [-8,-2,2]) {
+      const b=document.createElement('button');
+      b.className='btn'; b.textContent=n;
+      b.onclick=()=>{
+        dibujar(n===2);
+        $('resp-demo').textContent=n===2?'¡Llegaste! Tres pasos te llevan al cero y quedan dos. Por eso −3 + 5 = 2.':'Vuelve a intentarlo. Cuenta desde −3 hacia los números mayores. Al tercer paso llegas a 0.';
+      };
+      $('ops-demo').append(b);
+    }
+    $('reto').showModal();
+  };
 function mundos() {
   $('lista-mundos').innerHTML = MUNDOS.map((m, i) => `
     <button type="button" class="mundo aparece${m.id === 'altar' ? ' final' : ''}" style="--c:${m.color};--retraso:${i * 90}ms" aria-expanded="false">
@@ -177,32 +205,41 @@ function mundos() {
 function galeria() {
   const pista = $('pista'), n = GALERIA.length;
   pista.innerHTML = GALERIA.map(([img, t, d], i) => `<figure class="diapo" aria-roledescription="diapositiva" aria-label="${i + 1} de ${n}"><img src="img/${img}.jpg" alt="${esc(t)}" loading="lazy"><figcaption><b>${esc(t)}</b><span>${esc(d)}</span></figcaption></figure>`).join('');
-  $('car-puntos').innerHTML = GALERIA.map((_, i) => `<button type="button" aria-label="Ir a la imagen ${i + 1}" data-ir="${i}"></button>`).join('');
+
   let i = 0, auto = null;
   const ir = (k) => {
     i = (k + n) % n;
     pista.style.transform = `translateX(-${i * 100}%)`;
-    document.querySelectorAll('.diapo').forEach((d, j) => d.classList.toggle('activa', j === i));
-    document.querySelectorAll('[data-ir]').forEach((b, j) => b.setAttribute('aria-current', String(j === i)));
+      [...pista.children].forEach((d,j)=>{d.classList.toggle('activa',j===i); d.setAttribute('aria-hidden',String(j!==i));});
+      $('car-puntos').textContent=(i+1)+' / '+n;
   };
-  const reiniciar = () => { clearInterval(auto); if (!QUIETO) auto = setInterval(() => ir(i + 1), 4500); };
-  $('car-izq').addEventListener('click', () => { ir(i - 1); reiniciar(); });
-  $('car-der').addEventListener('click', () => { ir(i + 1); reiniciar(); });
-  document.querySelectorAll('[data-ir]').forEach((b) => b.addEventListener('click', () => { ir(Number(b.dataset.ir)); reiniciar(); }));
-  $('carrusel').addEventListener('keydown', (e) => { if (e.key === 'ArrowLeft') { ir(i - 1); reiniciar(); } if (e.key === 'ArrowRight') { ir(i + 1); reiniciar(); } });
+    const pausa=()=>{clearInterval(auto); auto=null; $('girar').textContent='Reproducir';};
+    const mover = (k)=>{pausa();ir(k);};
+    $('car-izq').onclick=()=>mover(i-1);
+    $('car-der').onclick=()=>mover(i+1);
+    $('carrusel').onkeydown=e=>{ if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();mover(i+(e.key==='ArrowLeft'?-1:1));} };
+    $('carrusel').onfocusin=e=>{if(e.target!==$('girar') || e.target.matches(':focus-visible')) pausa();};
+    $('girar').onclick=()=>{if(auto) return pausa(); $('girar').textContent='Pausar'; auto=setInterval(()=>ir(i+1),7000);};
+    const ampliar=()=>{
+      pausa();
+      const img=$('visor').querySelector('img');
+      img.src='img/'+GALERIA[i][0]+'.jpg'; img.alt=GALERIA[i][1];
+      $('visor').showModal();
+    };
+    $('ampliar').onclick=ampliar;
+    let arrastre=false;
+    pista.onclick=()=>{if(!arrastre) ampliar();};
   let x0 = null;
-  $('carrusel').addEventListener('pointerdown', (e) => { x0 = e.clientX; });
-  $('carrusel').addEventListener('pointerup', (e) => { if (x0 === null) return; const dx = e.clientX - x0; x0 = null; if (Math.abs(dx) > 40) { ir(i + (dx < 0 ? 1 : -1)); reiniciar(); } });
-  $('carrusel').addEventListener('mouseenter', () => clearInterval(auto));
-  $('carrusel').addEventListener('mouseleave', reiniciar);
-  ir(0); reiniciar();
+    pista.onpointerdown=e=>{arrastre=false;x0=e.clientX;};
+    pista.onpointerup=e=>{if(x0==null)return;const dx=e.clientX-x0; x0=null; arrastre=Math.abs(dx)>40;if(arrastre)mover(i+(dx<0?1:-1));};
+    ir(0);
 }
 
 // ------------------------------------------------------------------ personajes y mascotas
 function elenco() {
   $('elenco').innerHTML = PERSONAJES.map(([id, nombre, nivel, hab, dano, leyenda], i) => `
     <button type="button" class="pj ${nivel ? 'esp' : ''} ${leyenda ? 'rey' : ''} aparece" style="--retraso:${i * 40}ms" aria-label="${esc(nombre)}${nivel ? `, se desbloquea en el nivel ${nivel}` : ''}" ${nivel ? `data-info="${esc(`${nombre} · nivel ${nivel} · ${hab}: quita ${dano}`)}"` : ''}>
-      ${leyenda ? '<span class="corona">⭐</span>' : ''}${nivel ? `<span class="nv">Nv. ${nivel}</span>` : ''}${sprite(id)}<small>${esc(nombre)}</small>${nivel ? `<em>${esc(hab.split(' ')[0])} −${dano}</em>` : ''}
+      ${leyenda ? '<span class="corona">⭐</span>' : ''}${nivel ? `<span class="nv">Nv. ${nivel}</span>` : ''}${sprite(id)}${Insignias.html(id)}<small>${esc(nombre)}</small>${nivel ? `<em>${esc(hab.split(' ')[0])} −${dano}</em>` : ''}
     </button>`).join('');
   document.querySelectorAll('.pj').forEach((b) => {
     const s = b.querySelector('.sprite');
@@ -211,7 +248,7 @@ function elenco() {
     b.addEventListener('pointerenter', caminar); b.addEventListener('pointerleave', parar);
     b.addEventListener('click', () => { b.classList.remove('salta'); void b.offsetWidth; b.classList.add('salta'); s.classList.toggle('camina'); if (b.dataset.info) toast(`✨ ${b.dataset.info}`); });
   });
-  $('corral').innerHTML = `<span class="etq">Mascotas</span><div class="mascotas-fila">${MASCOTAS.map(([id, nombre], i) => `<button type="button" class="m-chip" style="--retraso:${i * 60}ms" aria-label="${esc(nombre)}">${mascota(i)}<small>${esc(nombre)}</small></button>`).join('')}</div>`;
+  $('corral').innerHTML = `<span class="etq">Mascotas</span><div class="mascotas-fila">${MASCOTAS.map(([id, nombre], i) => `<button type="button" class="m-chip" style="--retraso:${i * 60}ms" aria-label="${esc(nombre)}">${mascota(window.FILAS_MASCOTAS.indexOf(id))}<small>${esc(nombre)}</small></button>`).join('')}</div>`;
   document.querySelectorAll('.m-chip').forEach((b) => b.addEventListener('click', () => { b.classList.remove('salta'); void b.offsetWidth; b.classList.add('salta'); }));
 }
 
@@ -247,6 +284,11 @@ function animarScroll() {
   const burger = $('nav-burger');
   burger.addEventListener('click', () => { const on = nav.classList.toggle('abierta'); burger.setAttribute('aria-expanded', String(on)); });
   document.querySelectorAll('.nav-links a').forEach((a) => a.addEventListener('click', () => { nav.classList.remove('abierta'); burger.setAttribute('aria-expanded', 'false'); }));
+    document.addEventListener('keydown', e=>{
+      if (e.key==='Escape' && nav.classList.contains('abierta')) {
+        nav.classList.remove('abierta'); burger.setAttribute('aria-expanded','false'); burger.focus();
+      }
+    });
   document.querySelectorAll('.btn').forEach((b) => b.addEventListener('pointerdown', onda));
 }
 
@@ -254,6 +296,7 @@ function animarScroll() {
 const app = $('app');
 const TIPOS = ['Guía', 'Presentación', 'Control', 'Juego'];
 let data = null;
+  let falloMaterial=false;
 function vistaMaterial() {
   app.innerHTML = `
     <p class="crumbs"><a href="#/">Inicio</a> / Material de clases</p>
@@ -262,7 +305,7 @@ function vistaMaterial() {
     <div class="cursos">${data.cursos.map((c) => {
       const activas = c.unidades.filter((u) => u.habilitada).length;
       return `<a class="curso" href="#/${c.id}"><span class="curso-num">${esc(c.nombre.split(' ')[0])}</span>
-        <span class="curso-txt"><strong>${esc(c.nombre)}</strong><span>${activas} de ${c.unidades.length} unidades disponibles</span></span><span class="arrow" aria-hidden="true">→</span></a>`;
+        <span class="curso-txt"><strong>${esc(c.nombre)}</strong><span>${activas} de ${c.unidades.length} unidades disponibles${c.unidades.some(u=>u.habilitada && u.materiales.length) ? "" : " · Aún sin guías"}</span></span><span class="arrow" aria-hidden="true">→</span></a>`;
     }).join('')}</div>`;
 }
 function vistaCurso(curso) {
@@ -297,15 +340,21 @@ function router() {
   // anclas de la portada (#mundos, #ayuda…): mostrar la portada y bajar a la sección
   if (h && !h.startsWith('#/')) {
     $('landing').hidden = false; app.hidden = true; document.body.classList.remove('en-material');
-    const el = document.querySelector(h); if (el) setTimeout(() => el.scrollIntoView({ behavior: QUIETO ? 'auto' : 'smooth' }), 30);
+    const el = document.getElementById(h.slice(1)); if (el) setTimeout(() => el.scrollIntoView({ behavior: QUIETO ? 'auto' : 'smooth' }), 30);
     return;
   }
   const [, cId, uId] = h.replace(/^#\/?/, '/').split('/');
-  const enMaterial = cId === 'material' || (data && data.cursos.some((c) => c.id === cId));
+  const enMaterial = ['material','7basico','8basico'].includes(cId) || (data && data.cursos.some((c) => c.id === cId));
   $('landing').hidden = enMaterial; app.hidden = !enMaterial; document.body.classList.toggle('en-material', enMaterial);
   $('nav').classList.toggle('solida', enMaterial || window.scrollY > 40);
   if (!enMaterial) { if (!h || h === '#/') window.scrollTo({ top: 0 }); return; }
-  if (!data) { app.innerHTML = '<p class="empty">Cargando material…</p>'; return; }
+    if (!data || !data.cursos.length) {
+      app.innerHTML='<p class="empty" role="status">'+(falloMaterial?'No se pudo cargar el material.':data?'Aún no hay guías.':'Cargando material…')+'</p>';
+      if (falloMaterial || data) {
+        const b=document.createElement('button'); b.className='btn'; b.textContent='Reintentar'; b.onclick=cargarMaterial; app.append(b);
+      }
+      return;
+    }
   const curso = data.cursos.find((c) => c.id === cId), unidad = curso && curso.unidades.find((u) => u.id === uId);
   if (curso && unidad) vistaUnidad(curso, unidad); else if (curso) vistaCurso(curso); else vistaMaterial();
   window.scrollTo({ top: 0 });
@@ -341,5 +390,16 @@ async function salon() {
 portada(); contadores(); mundos(); galeria(); elenco(); novedades(); accesos(); ayuda(); animarScroll(); salon();
 window.addEventListener('hashchange', router);
 router();
-fetch('contenido.json', { cache: 'no-cache' }).then((r) => r.json()).then((d) => { data = d; router(); })
-  .catch(() => { if (!app.hidden) app.innerHTML = '<p class="empty">No se pudo cargar el material. Intenta recargar la página.</p>'; });
+  async function cargarMaterial(){
+    falloMaterial=false;data=null;
+    if(!app.hidden) router();
+    try{
+      const r=await fetch('contenido.json',{cache:'no-cache',signal:AbortSignal.timeout(10000)});
+      if(!r.ok) throw Error();
+      const json=await r.json();
+      if(!Array.isArray(json.cursos)) throw Error();
+      data=json;
+    }catch{falloMaterial=true;}
+    if(!app.hidden) router();
+  }
+  cargarMaterial();

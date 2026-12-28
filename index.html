@@ -46,6 +46,7 @@
           <a class="btn btn-grande btn-brillo" href="juego/"><span class="btn-ico">▶</span> Jugar ahora</a>
           <a class="btn btn-grande btn-sec" href="juego/#docente"><span class="btn-ico">🎓</span> Soy profesor</a>
         </div>
+        <button type="button" class="demo-link" id="abrir-demo">Probar un reto de 30 segundos →</button>
         <div class="contadores" aria-label="El juego en números">
           <!-- las cifras salen de juego/cifras.js (node herramientas/actualizar_cifras.js); data-contar es el respaldo -->
           <div><b data-contar="5" data-cifra="mundos">0</b><span>mundos</span></div>
@@ -64,6 +65,7 @@
         <span class="etq">Cuatro unidades y un mundo final</span>
         <h2>Explora los mundos de Math World</h2>
         <p>Cada unidad del año es un mundo con sus propios recursos, minijuegos, obras para construir en grupo y un jefe final. Al reunir las 8 gemas se abre el quinto mundo: el Altar de los Dioses. Toca un mundo para conocerlo.</p>
+        <div class="niveles"><button class="btn" data-curso="7" aria-pressed="true">7.º básico</button><button class="btn" data-curso="8" aria-pressed="false">8.º básico</button></div>
       </div>
       <div class="mundos" id="lista-mundos"></div>
     </section>
@@ -87,11 +89,15 @@
         <span class="etq">Así se ve por dentro</span>
         <h2>Minijuegos, jefes y aventuras</h2>
       </div>
-      <div class="carrusel aparece" id="carrusel" tabindex="0" aria-roledescription="carrusel" aria-label="Imágenes del juego">
+      <div class="carrusel aparece" id="carrusel" role="region" tabindex="0" aria-roledescription="carrusel" aria-label="Imágenes del juego">
         <div class="pista" id="pista"></div>
-        <button type="button" class="car-btn izq" id="car-izq" aria-label="Anterior">‹</button>
-        <button type="button" class="car-btn der" id="car-der" aria-label="Siguiente">›</button>
-        <div class="car-puntos" id="car-puntos"></div>
+          <div class="gal-controles">
+            <button type="button" class="car-btn izq" id="car-izq" aria-label="Anterior">‹</button>
+            <span id="car-puntos" aria-live="polite"></span>
+            <button type="button" class="car-btn der" id="car-der" aria-label="Siguiente">›</button>
+            <button type="button" class="gal-extra" id="ampliar">Ampliar</button>
+            <button type="button" class="gal-extra" id="girar">Reproducir</button>
+          </div>
       </div>
     </section>
 
@@ -158,6 +164,15 @@
   </footer>
 
   <div class="toast-web" id="toast-web" role="status" aria-live="polite"></div>
+  <dialog id="visor" aria-label="Imagen ampliada"><form method="dialog"><button class="btn">Cerrar ✕</button></form><img alt=""></dialog>
+  <dialog id="reto" aria-labelledby="reto-tit"><form method="dialog"><button class="btn">Cerrar ✕</button></form>
+    <small>RETO DEL BOSQUE · SIN CUENTA</small>
+    <h2 id="reto-tit">Cruza el río</h2><p>Estás en −3 y avanzas 5 pasos a la derecha. ¿Dónde llegas?</p>
+    <div id="pasos-demo"></div><div id="ops-demo"></div>
+    <p id="resp-demo" role="status">Elige el tronco de llegada.</p><a class="btn" href="juego/">Entrar al juego</a>
+  </dialog>
+  <script src="juego/mascotas.js"></script>
+  <script src="juego/insignias.js"></script>
   <script src="juego/config.js"></script>
   <script src="juego/cifras.js"></script>
   <script src="app.js"></script>
