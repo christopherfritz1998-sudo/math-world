@@ -1269,7 +1269,7 @@
     ev.preventDefault();
     if (!Nube.activo) return error('El modo invitado necesita conexión con el servidor.', 'error-invitado');
     const usuario = $('inv-usuario').value.trim().toLowerCase(), clave = $('inv-clave').value;
-    if (!/^[a-z0-9_.]{3,16}$/.test(usuario)) return error('El usuario debe tener entre 3 y 16 letras, números, punto o guion bajo, sin espacios ni tildes.', 'error-invitado');
+    if (!(inv.modo === 'nuevo' ? /^[a-z0-9_.]{3,16}$/ : /^[a-z0-9_.-]{3,16}$/).test(usuario)) return error('El usuario debe tener entre 3 y 16 letras, números, punto o guion bajo, sin espacios ni tildes.', 'error-invitado');
     const btn = $('btn-invitado'); btn.disabled = true;
     try {
       if (inv.modo === 'nuevo') {
@@ -5395,7 +5395,7 @@
   const mesActual = () => fechaLocal().slice(0, 7);
   const nombreMes = (m) => MESES[Number(String(m).slice(5, 7)) - 1] || '';
 
-  const VERSION_JUEGO = '2026-11-23b';
+  const VERSION_JUEGO = '2026-12-28a';
   // ---------- Reporte automático de errores (le llega al docente al buzón) ----------
   let erroresEnviados = 0;
   const erroresVistos = new Set();
